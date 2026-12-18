@@ -71,19 +71,26 @@ for (const n of [3, 4]) {
   });
 }
 
-test('a player who follows the coach holds their own against the bots', t => {
-  let wins = 0, games = 500;
+test('bot styles play differently and none dominates', t => {
+  // 500 four-player games, one of each style plus a second steady bot, seats rotated by seed.
+  const lineup = [...STYLES, 'steady'], games = 500;
+  const wins = Object.fromEntries(STYLES.map(s => [s, 0])), seats = { ...wins }, busts = { ...wins }, turns = { ...wins };
   for (let seed = 1; seed <= games; seed++) {
-    const players = [{ name: 'You', bot: false }, ...STYLES.map(style => ({ name: B.BOTS[style].name, bot: true, style }))];
-    let st = B.newGame({ players, seed: seed + 50000 });
+    const styles = lineup.map((_, i) => lineup[(seed + i) % lineup.length]);
+    let st = B.newGame({ players: styles.map(style => ({ name: B.BOTS[style].name, bot: true, style })), seed: seed + 50000 });
     const rnd = B.seeded(seed);
     while (B.pending(st).type !== 'gameOver') {
-      const pd = B.pending(st);
-      const a = pd.type === 'turn' && pd.player === 0 ? { type: B.hint(st, 0).advice } : B.botAction(st, rnd);
-      st = B.act(st, a).state;
+      const r = B.act(st, B.botAction(st, rnd));
+      for (const e of r.events) if (e.type === 'bust') busts[styles[e.player]]++;
+      for (const e of r.events) if (e.type === 'roundEnd') styles.forEach(s => turns[s]++);
+      st = r.state;
     }
-    if (st.winner === 0) wins++;
+    wins[styles[st.winner]]++;
+    styles.forEach(s => seats[s]++);
   }
-  t.diagnostic(`coach follower won ${wins} of ${games} four-player games (fair share ${games / 4})`);
-  assert.ok(wins > games / 4 * 0.85, "the coach plays at least about as well as a bot");
+  const share = Object.fromEntries(STYLES.map(s => [s, wins[s] / seats[s] * lineup.length])); // 1 = a fair share
+  const bustRate = Object.fromEntries(STYLES.map(s => [s, busts[s] / turns[s]]));
+  t.diagnostic(`share vs fair ${JSON.stringify(share)}, busts per round ${JSON.stringify(bustRate)}`);
+  for (const s of STYLES) assert.ok(share[s] > 0.6 && share[s] < 1.5, `${s} wins ${share[s].toFixed(2)} of a fair share`);
+  assert.ok(bustRate.careful < bustRate.steady && bustRate.steady < bustRate.bold, 'bolder bots bust more often');
 });

@@ -1,5 +1,5 @@
 // The rules, without a browser: the deck, dealing, hit and stay, busts, Halt, Triple, Extra Life,
-// Blip 7, modifiers, scoring, reshuffles, game end, the coach and the bots.
+// Blip 7, modifiers, scoring, reshuffles, game end and the bots.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../engine.js';
@@ -110,7 +110,7 @@ test('you must hit while you hold no cards', () => {
   const { state } = play(rig(['halt1', 'n5a', 'n6a']).state, to(2));
   assert.deepEqual(B.pending(state), { type: 'turn', player: 0, canStay: false });
   assert.throws(() => B.act(state, STAY), /must hit/);
-  assert.equal(B.hint(state, 0).advice, 'hit');
+  assert.equal(B.botAction(state, () => 0.5).type, 'hit');
   const after = B.act(state, HIT).state;
   assert.deepEqual(after.players[0].hand.nums, ['n6a']);
 });
@@ -371,7 +371,7 @@ test('state survives a JSON round trip mid-game and plays on the same', () => {
   assert.equal(B.pending(a).type, 'gameOver');
 });
 
-/* ---------- odds, the coach and the bots ---------- */
+/* ---------- odds and the bots ---------- */
 
 test('bust chance counts unseen cards that match your numbers; an Extra Life makes it 0', () => {
   const { state } = rig(['n5a', 'n1a', 'n2a']);
@@ -381,22 +381,6 @@ test('bust chance counts unseen cards that match your numbers; an Extra Life mak
   assert.equal(B.bustChance(state, 1), 0, 'no 1s left');
   state.players[0].hand.life = 'life1';
   assert.equal(B.bustChance(state, 0), 0);
-});
-
-test('the coach gives advice and a plain reason', () => {
-  let { state } = rig(['n5a', 'n1a', 'n2a']);
-  let h = B.hint(state, 0);
-  assert.equal(h.advice, 'hit');
-  assert.match(h.reason, /^4 of 91 unseen cards match your numbers: 4% to bust for \d+ more points on average, so hitting beats banking 5\.$/);
-  give(state, 0, ['n12a', 'n11a', 'n10a', 'n9a', 'n8a']); // 50 points, six numbers
-  h = B.hint(state, 0);
-  assert.ok(h.bustChance > 0.3);
-  assert.match(h.reason, /Blip 7, \+15/);
-  state.players[0].total = 160;
-  h = B.hint(state, 0);
-  assert.equal(h.advice, 'stay');
-  assert.match(h.reason, /past 200/);
-  assert.equal(B.hint(state, 9), null);
 });
 
 test('bots name three styles and always make a legal move', () => {
@@ -429,13 +413,13 @@ test('a careful bot stays sooner than a bold one', () => {
   assert.equal(pick('bold'), 'hit');
 });
 
-test('the coach pushes when a rival is about to pass 200', () => {
+test('a careful bot pushes when a rival is about to pass 200', () => {
   const { state } = rig(['n10a', 'n12a', 'n2a']);
   give(state, 0, ['n11a', 'n9a', 'n8a']); // a big, risky hand
+  state.players[0].style = 'careful';
+  assert.equal(B.botAction(state, () => 0.5).type, 'stay', 'no threat: bank it');
   state.players[1].total = 190;           // seat 1 banks 12 -> 202
-  const h = B.hint(state, 0);
-  assert.equal(h.advice, 'hit');
-  assert.match(h.reason, /rival is about to pass 200, so staying cannot win\.$/);
+  assert.equal(B.botAction(state, () => 0.5).type, 'hit', 'staying cannot win');
 });
 
 test('a Halt set aside during a Triple is dropped when its drawer busts in a later Triple', () => {
@@ -458,15 +442,12 @@ test('a used Extra Life and its duplicate can come back in a mid-round reshuffle
   assert.ok(['life1', 'n5b'].includes(events[1].card));
 });
 
-test('the coach says stay with an Extra Life when staying wins', () => {
-  let { state } = rig(['life1', 'n3a', 'n4a', 'n9a']);
+test('a bot with an Extra Life stays when staying wins, else hits', () => {
+  const { state } = rig(['life1', 'n3a', 'n4a', 'n9a']);
   give(state, 0, ['n12a', 'n11a']);
+  state.players[0].style = 'careful';
   state.players[0].total = 180; // 180 + 23 = 203, ahead of everyone
-  let h = B.hint(state, 0);
-  assert.equal(h.advice, 'stay');
-  assert.match(h.reason, /^Your Extra Life .* past 200, in the lead\.$/);
+  assert.equal(B.botAction(state, () => 0.5).type, 'stay');
   state.players[0].total = 10;
-  h = B.hint(state, 0);
-  assert.equal(h.advice, 'hit');
-  assert.match(h.reason, /^Your Extra Life cancels a duplicate/);
+  assert.equal(B.botAction(state, () => 0.5).type, 'hit', 'a hit cannot bust it');
 });

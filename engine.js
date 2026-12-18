@@ -1,5 +1,5 @@
 // Blip 7's rules (plays like Flip 7): the deck, dealing, hitting and staying, busts, the action
-// cards (Halt, Triple, Extra Life), modifiers, scoring, the coach and the bots. No page code here,
+// cards (Halt, Triple, Extra Life), modifiers, scoring and the bots. No page code here,
 // so the tests can run it in Node. It is a plain script: the page loads it with <script src>, the
 // build inlines it, the tests import it.
 //
@@ -13,7 +13,6 @@
 'use strict';
 
 const WIN = 200, BONUS = 15, SEVEN = 7;
-const LOOKAHEAD = 1.5;
 const ACTION_NAMES = { halt: 'Halt', triple: 'Triple', life: 'Extra Life' };
 
 /* ---------- cards ----------
@@ -50,7 +49,7 @@ const handCards = h => [...h.nums, ...h.mods, ...(h.life ? [h.life] : [])];
 const active = st => st.players.map((p, i) => p.status === 'in' ? i : -1).filter(i => i >= 0);
 const numValues = p => p.hand.nums.map(c => CARDS[c].value);
 // What a player can still be dealt from: the deck, or the discard pile it would be reshuffled from.
-// Bots and the coach only count it (public: every other card has been seen), never read its order.
+// Bots only count it (public: every other card has been seen), never read its order.
 const unseen = st => st.deck.length ? st.deck : st.discard;
 
 /* ---------- a new game ----------
@@ -216,7 +215,7 @@ function act(state, action) {
   return { state: st, events: ev };
 }
 
-/* ---------- scoring, odds and the coach ---------- */
+/* ---------- scoring and odds ---------- */
 function roundScore(st, i) {
   const p = st.players[i], h = p.hand;
   const numbers = h.nums.reduce((s, c) => s + CARDS[c].value, 0);
@@ -237,36 +236,19 @@ function bustChance(st, i) {
   return pool.filter(c => CARDS[c].kind === 'num' && have.has(CARDS[c].value)).length / pool.length;
 }
 
-// The coach: should this player hit, and why, in one plain sentence.
-// expected = the average points a hit adds when it does not bust (a new seventh number counts +15).
-function hint(st, i) {
-  const p = st.players[i];
-  if (!p || p.status !== 'in') return null;
-  const pool = unseen(st), sc = roundScore(st, i), bank = sc.total, have = new Set(numValues(p));
-  let bad = 0, gain = 0, safe = 0;
+// What a hit is worth to a bot: the bust chance, the average points a hit adds when it does not
+// bust (a new seventh number counts +15) and the points banked by staying now.
+function hitOdds(st, i) {
+  const p = st.players[i], pool = unseen(st), sc = roundScore(st, i), have = new Set(numValues(p));
+  let gain = 0, safe = 0;
   for (const c of pool) {
     const d = CARDS[c];
-    if (d.kind === 'num' && have.has(d.value)) { if (!p.hand.life) { bad++; continue; } safe++; continue; }
+    if (d.kind === 'num' && have.has(d.value)) { if (p.hand.life) safe++; continue; }
     safe++;
     if (d.kind === 'num') gain += d.value * (sc.doubled ? 2 : 1) + (have.size === SEVEN - 1 ? BONUS : 0);
     else if (d.kind === 'mod') gain += d.times ? (sc.doubled ? 0 : sc.numbers) : d.value;
   }
-  const chance = pool.length ? bad / pool.length : 0, expected = safe ? gain / safe : 0;
-  const pct = Math.round(chance * 100), more = Math.round(expected);
-  const base = { bustChance: chance, expected, bank };
-  if (!handCards(p.hand).length) return { ...base, advice: 'hit', reason: 'You hold no cards yet, so you must hit, and nothing can bust you.' };
-  const sevenNote = have.size === SEVEN - 1 ? ' (any new number is a Blip 7, +15)' : '';
-  const odds = p.hand.life
-    ? `Your Extra Life cancels a duplicate, so a hit cannot bust you and adds ${more} points on average`
-    : `${bad} of ${pool.length} unseen cards match your numbers: ${pct}% to bust for ${more} more points on average${sevenNote}`;
-  const mine = p.total + bank, threat = rivalBest(st, i);
-  if (mine >= WIN && mine > threat) return { ...base, advice: 'stay', reason: `${odds}, but staying banks ${bank} and takes you to ${mine}, past ${WIN}, in the lead.` };
-  if (p.hand.life) return { ...base, advice: 'hit', reason: `${odds}.` };
-  if (threat >= WIN && mine <= threat) return { ...base, advice: 'hit', reason: `${odds}, but a rival is about to pass ${WIN}, so staying cannot win.` };
-  // A safe hit also keeps the chance to hit again, so the gain weighs LOOKAHEAD times (measured:
-  // a coach follower then wins a fair share against the three bots, 20% -> 25% of 4-player games).
-  const worth = (1 - chance) * expected * LOOKAHEAD - chance * bank > 0;
-  return { ...base, advice: worth ? 'hit' : 'stay', reason: worth ? `${odds}, so hitting beats banking ${bank}.` : `${odds}, so stay and bank ${bank}.` };
+  return { bustChance: bustChance(st, i), expected: safe ? gain / safe : 0, bank: sc.total };
 }
 
 /* ---------- bots ----------
@@ -280,7 +262,7 @@ const styleOf = (st, i) => BOTS[st.players[i].style] || BOTS.steady;
 const argBest = (list, score) => list.reduce((b, i) => score(i) > score(b) ? i : b);
 
 function botHits(st, me, rnd) {
-  const pd = st.pending, style = styleOf(st, me), h = hint(st, me), p = st.players[me];
+  const pd = st.pending, style = styleOf(st, me), h = hitOdds(st, me), p = st.players[me];
   if (!pd.canStay) return true;
   const mine = p.total + h.bank, threat = rivalBest(st, me);
   if (mine >= WIN && mine > threat) return false;            // staying wins the game
@@ -315,7 +297,7 @@ function botAction(st, rnd = Math.random) {
   return null;
 }
 
-const api = { WIN, BONUS, CARDS, BOTS, newDeck, describe, seeded, shuffle, newGame, pending, act, botAction, bustChance, roundScore, hint, handCards, active };
+const api = { WIN, BONUS, CARDS, BOTS, newDeck, describe, seeded, shuffle, newGame, pending, act, botAction, bustChance, roundScore, handCards, active };
 root.Blip7 = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
