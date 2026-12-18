@@ -7,12 +7,7 @@ A push-your-luck card game against two or three bots, with a pixel-art, CRT-styl
 **[Play Blip 7 in your browser](https://severalherr.github.io/blip-7/)**
 
 <p>
-  <img src="docs/desktop.jpg" width="848" alt="A round of Blip 7 part way through, with you and three bots holding number cards">
-</p>
-<p>
-  <img src="docs/phone-portrait.jpg" width="200" alt="A round on a phone held upright, with the coach line under your hand">
-  <img src="docs/title.jpg" width="200" alt="The title screen, with the choice of two or three bots">
-  <img src="docs/phone-landscape.jpg" width="430" alt="A round on a phone held sideways">
+  <img src="docs/desktop.jpg" width="848" alt="A round of Blip 7 on your turn: you hold 3, 7, 8, 12, +8 and x2, and three bots each have three or four number cards in front of them">
 </p>
 
 ## Play
@@ -38,15 +33,17 @@ The deck has 94 cards: one 0, then twelve 12s, eleven 11s, and so on down to one
 
 ### Learning the game
 
-Blip 7 is made for learning as you play:
+The table shows only what you'd see at a real one: the cards, the deck, the discard pile and the totals. The rules teach themselves as you play:
 
-- **Coach:** on your turn a line shows your chance of busting on the next card (counting the cards still unseen), what you'd bank if you stayed, and what it would do, with the reason. Turn it off in Options when you don't need it.
-- **First-time tips:** the first time you meet each card or event, a short note explains it.
-- **How to play** (from the title screen and Options) shows every card with its classic name.
+- **First-time tips:** the first time you meet each card or event, a short note explains it. **Reset tips** in Options shows them again.
+- **How to play** (from the title screen and Options, or **?**) shows every card with its classic name.
 - **Round summary:** each player's score adds up line by line: numbers, x2, + cards, bonus.
-- **Bots:** three players with their own styles, from careful to bold. They play by the odds and never see the deck.
+- **Last round** in Options (or **R**) shows the last round's scores and what happened in it.
+- **Bots:** three players with their own styles, from careful to bold. They count cards like a player could and never see the deck.
 
-**Options** has volume sliders for the music and the sounds, saved between visits, and a **Full screen** button in a browser tab. Your game is saved as you play and continues when you come back.
+**Keyboard:** **H** or Space to hit, **S** or Enter to stay, **1** to **4** to pick who gets an action card, **O** for Options.
+
+**Options** has volume sliders for the music and the sounds, a **Normal** or **Fast** bot speed, all saved between visits, and a **Full screen** button in a browser tab. Your game is saved as you play and continues when you come back.
 
 To install it as an app, open the link and:
 
@@ -59,18 +56,19 @@ To install it as an app, open the link and:
 
 ```sh
 npm ci
-npm run test:rules               # rules, bots, simulated games, sounds and build (no browser)
+npm run test:rules               # rules, sim and build tests (no browser)
 npx playwright install chromium
 npm test                         # everything, including play, layout and app tests in Chromium
 npm run build                    # writes dist/
 npm run icons                    # regenerates the app icons in icons/
-npm run screens                  # retakes the screenshots in docs/ (the Screenshots workflow does this too)
+npm run screens                  # retakes docs/desktop.jpg (the Screenshots workflow does this too)
+npm run sounds                   # re-embeds the sound effects from the local Kenney library (needs ffmpeg)
 ```
 
-The rules live in `engine.js` (deck, deal, hit and stay, action cards, scoring, bust odds, coach and bots), deterministic for a given seed. `index.html` is the game screen; the build inlines `engine.js` into it.
+The rules live in `engine.js` (deck, deal, hit and stay, action cards, scoring and bots), deterministic for a given seed. `index.html` is the game screen; the build inlines `engine.js` into it.
 
 To make a release, bump `version` in `package.json` and push to `main` (or push a tag such as `v1.0.1`).
 
 ## Credits
 
-Blip 7 plays like [Flip 7](https://theop.games/) by The Op; the name, card names and look are its own. The card faces are drawn in code for this game. The card and chip sounds come from [Casino Audio](https://kenney.nl/assets/casino-audio) by Kenney ([kenney.nl](https://kenney.nl)), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). They're trimmed, saved as mono MP3 and embedded in `index.html`. The music and the other sound effects are synthesized in the browser.
+Blip 7 plays like [Flip 7](https://theop.games/) by The Op; the name, card names and look are its own. The card faces are drawn in code for this game. All sound effects are by Kenney ([kenney.nl](https://kenney.nl)), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/): card and chip sounds from [Casino Audio](https://kenney.nl/assets/casino-audio), and the game sounds from Kenney's Interface Sounds, Digital Audio, Retro Sounds 1, Retro Sounds 2, Music Jingles and the Desert Shooter Pack ([all packs](https://kenney.nl/assets)). They're trimmed, saved as mono MP3 and embedded in `index.html` by `scripts/sounds.mjs`. The music is synthesized in the browser.
