@@ -21,7 +21,6 @@ Short or follow-up prompts ("continue", "use your judgement", "done") count too.
 - Impress the User
 - Module Gauntlet
 - Security Review
-- Steam Upkeep
 - Scout Rule
 - Style Guide Adherence
 - Extract Determinism
@@ -116,13 +115,6 @@ Review one module per workflow (skill `module-gauntlet`): build (own worktree, o
 Evaluate for common OWASP pitfalls.
 Run automated audits like pip audit, npm audit and correct package issues.
 Evaluate for harder to detect problems with the system such as IDOR vulnerabilities.
-
-## Steam Upkeep
-Steam achievements, stats and the rest of the Steam layer are tested and maintained on every prompt that touches the game (owner decision 2026-12-17).
-- Test: run every Steam gate (`steam/` manifest generators with `--check`, the achievement icon check, the Steam test suite with its both-way id gate).
-- Maintain: a change to a rule, event, threshold, content count, art or word that an achievement, stat, icon or input action depends on updates `steam/*.json`, regenerates the outputs and re-runs the gates in the same prompt. A broken or unreachable achievement is a bug; hard is not.
-- Sync: when the manifest hash differs from `steam/synced.json`, re-sync Steamworks via Chrome (studio skill `steam-achievements-build`); the owner presses Publish.
-- n/a when the game has no Steam layer yet, or the prompt touches nothing the gates read; say so.
 
 ## Scout Rule
 
