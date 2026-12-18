@@ -78,10 +78,10 @@ footer .go:not(:disabled){animation:ready 1.1s ease-in-out infinite}
 .card.held .in{animation:hover 1s ease-in-out infinite alternate}
 @keyframes hover{from{transform:translateY(-3px) rotate(-3deg)}to{transform:translateY(-9px) rotate(3deg)}}
 /* ---------- the table ---------- */
-#table{position:relative;flex:1;display:grid;grid-template-rows:minmax(0,.7fr) auto minmax(0,1.5fr);gap:8px;padding:10px 8px 6px;min-height:0}
+#table{position:relative;flex:1;display:grid;grid-template-rows:minmax(0,.8fr) auto minmax(0,1.4fr);gap:8px;padding:10px 8px 6px;min-height:0}
 #bots{display:flex;gap:8px;min-height:0}
 #bots .seat{flex:1}
-#bots .info{justify-content:center}
+#bots .info{justify-content:center;transition:transform .28s cubic-bezier(.25,1.2,.45,1)} /* glides with its hand's cards */
 .seat{position:relative;display:flex;flex-direction:column;gap:3px;padding:6px 8px 8px;transition:opacity .3s;min-height:0}
 /* seats are open regions on the table (like Bolitaire's piles): no panel; a text shadow keeps names legible.
    The player whose turn it is gets a gold name and a pulsing marker. */
@@ -121,9 +121,10 @@ footer .go:not(:disabled){animation:ready 1.1s ease-in-out infinite}
 @keyframes pickglow{from{opacity:.5}to{opacity:1}}
 #table.picking .seat.can .pick{display:grid;place-items:center}
 #table.picking .seat:not(.can){opacity:.55}
-/* the middle strip: deck, discard and one message line */
-#mid{display:flex;gap:10px;align-items:center;min-height:0}
-.pile{position:relative;flex:none;--cw:46px;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:7px}
+/* the middle of the table, like a real one: deck and discard side by side, centred, and one message line under them */
+#mid{display:flex;flex-direction:column;align-items:center;gap:7px;min-height:0}
+#piles{display:flex;gap:16px;flex:none}
+.pile{position:relative;flex:none;--cw:clamp(46px,5.5vh,64px);width:var(--cw);height:calc(var(--cw)*1.4);border-radius:7px}
 .pile small{position:absolute;left:50%;bottom:-6px;translate:-50% 0;z-index:3;font:12px Silkscreen,monospace;background:var(--edge);padding:1px 5px 2px;border-radius:5px;white-space:nowrap}
 #deck::before,#deck::after{content:"";position:absolute;inset:0;border-radius:7px;background:#4a35a0;box-shadow:0 2px 0 rgba(0,0,0,.5)}
 #deck::before{transform:translate(3px,3px)}#deck::after{transform:translate(1.5px,1.5px)}
@@ -133,7 +134,7 @@ footer .go:not(:disabled){animation:ready 1.1s ease-in-out infinite}
 @keyframes riffle{25%{transform:translateX(-14px) rotate(-10deg)}75%{transform:translateX(14px) rotate(10deg)}}
 #disc{border:2px dashed rgba(255,255,255,.18)}
 #deck.empty::after,#disc.empty::after{content:attr(data-empty);position:absolute;inset:0;display:grid;border-radius:7px;place-items:center;text-align:center;white-space:pre;font:8px/1.25 Silkscreen,monospace;color:rgba(255,255,255,.38);transform:none;background:none;box-shadow:none;letter-spacing:0}
-#msg{flex:1;min-height:48px;padding:5px 10px 6px;font-size:21px;line-height:1.05;display:flex;flex-direction:column;justify-content:center;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 6px rgba(0,0,0,.45)}
+#msg{width:min(100%,560px);min-height:46px;padding:3px 10px 4px;font-size:21px;line-height:1.05;display:flex;flex-direction:column;justify-content:center;text-align:center;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 6px rgba(0,0,0,.45)}
 #say .kb{color:#c4bde6;font-size:.85em;white-space:nowrap}
 #meSeat{min-height:0}
 #meSeat .nm{font-size:26px}
@@ -214,12 +215,20 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
 .nums{display:flex;flex-wrap:wrap;gap:4px;--cw:36px}
 /* Phones upright: bots stacked as rows beside their info. */
 @media (max-aspect-ratio:4/5){
-  #table{grid-template-rows:minmax(0,1.15fr) auto minmax(0,1fr)}
+  #table{grid-template-rows:minmax(0,1.3fr) auto minmax(0,.9fr)}
   #bots{flex-direction:column;gap:9px}
   #bots .seat{flex-direction:row;align-items:stretch;gap:8px;padding:5px 8px 6px}
   #bots .info{flex:0 0 96px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
   #bots .nm{flex:none;font-size:21px;max-width:100%}
   #msg{font-size:19px}
+  /* the text column has no room for a status sticker: it is slapped on just after the last card
+     (layHand sets left), over the last card's middle when the row is full; card corners stay readable */
+  #bots .badge{position:absolute;left:auto;right:8px;top:50%;translate:0 -50%;z-index:13}
+}
+/* short upright phones: smaller piles and a tighter message keep the bots' cards readable */
+@media (max-aspect-ratio:4/5) and (max-height:700px){
+  .pile{--cw:36px}#piles{gap:12px}
+  #mid{gap:4px}#msg{min-height:40px;font-size:18px;padding:2px 8px 3px}
 }
 /* Phone held sideways (siblings): the score boxes and buttons move into columns beside the table. */
 @media (min-aspect-ratio:5/3) and (max-height:540px){
@@ -234,8 +243,10 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
   #meSeat{flex-direction:row;gap:10px}
   #meSeat .info{transform:none;flex:0 0 110px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
   #meSeat .nm{flex:none}
-  #mid{gap:8px}.pile{--cw:34px}
-  #msg{min-height:44px;font-size:18px;padding:3px 8px 4px}
+  /* no height to spare: the piles stay centred and the message sits beside them */
+  #mid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:10px}
+  #piles{grid-column:2;gap:10px}.pile{--cw:34px}
+  #msg{grid-column:3;width:auto;text-align:left;min-height:44px;font-size:18px;padding:3px 0 4px}
   footer{flex-direction:column;gap:9px;padding:8px 8px 13px 0}
   footer button{padding:0 4px;line-height:1}
   footer #hitBtn,footer #stayBtn{font-size:26px}
@@ -248,7 +259,7 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
   .sub{margin-bottom:8px}
 }
 @media (max-width:420px){footer kbd{display:none}header .box b{font-size:26px}}
-@media (prefers-reduced-motion:reduce){.seat.turn .nm::before,.pick::before,h1 span,.card.up .in,.card.held .in,footer .go:not(:disabled),.badge.s-blip7,#banner span{animation:none}.card{transition-duration:.12s}}
+@media (prefers-reduced-motion:reduce){.seat.turn .nm::before,.pick::before,h1 span,.card.up .in,.card.held .in,footer .go:not(:disabled),.badge.s-blip7,#banner span{animation:none}.card,#bots .info{transition-duration:.12s}}
 </style>
 </head>
 <body>
@@ -262,8 +273,7 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
     <div id="tip"></div>
     <div id="bots"></div>
     <div id="mid">
-      <div class="pile" id="deck" title="Deck"><small id="deckN">0</small></div>
-      <div class="pile" id="disc" title="Discard pile"><small id="discN">0</small></div>
+      <div id="piles"><div class="pile" id="deck" title="Deck"><small id="deckN">0</small></div><div class="pile" id="disc" title="Discard pile"><small id="discN">0</small></div></div>
       <div id="msg"><div id="say">Welcome to Blip 7.</div></div>
     </div>
     <div class="seat me" id="meSeat"></div>
@@ -518,7 +528,9 @@ function buildSeats(){
 // outer hands follow the curve of the table edge, an arch over the top (left seat -ARC deg, counter-clockwise,
 // its inner end higher; right seat mirrored; a middle seat straight; with 2 bots both are outer) and sit
 // lower than the middle. Your hand fans gently.
-// Phones held upright stack the bots as rows: no tilt there. Text stays upright; only cards turn.
+// An outer seat's name line (name, totals, sticker, dealer chip) turns with its hand, about the same
+// centre, and sits just above the cards, so the seat reads as one unit. Phones held upright stack the
+// bots as rows: no tilt there.
 const ARC=20;
 function seatSide(i){
   if(i===me)return 0;
@@ -554,7 +566,8 @@ function handPlan(i,W,H,nN,nE){
   const L=n?step*(n-1)+gap:0,ux=Math.cos(ang*rad),uy=Math.sin(ang*rad),Hg=L*sa+hc;
   // outer seats sit lower than the middle one (by up to a third of a card, as room allows)
   const cx=W/2,cy=1+(side?Math.max(0,Math.min(ch*.35,H-2-Hg)):0)+Hg/2;
-  return {cw,at:Array.from({length:n},(_,k)=>{const d=k*step+(k>=nN?gap:0)-L/2;
+  // line: the hand's centre and turn, and where its cards' top edge runs (for the name line)
+  return {cw,line:{x:cx,y:cy,top:cy-ch/2,r:ang},at:Array.from({length:n},(_,k)=>{const d=k*step+(k>=nN?gap:0)-L/2;
     return {x:cx+ux*d-cw/2,y:cy+uy*d-ch/2,r:ang}})};
 }
 // Lays one seat's cards out inside the hand area: the number cards (the ones that count toward 7 and
@@ -567,6 +580,10 @@ function layHand(i,p){
   const plan=handPlan(i,hand.clientWidth,hand.clientHeight,nums.length,ext.length);
   hand.style.setProperty('--cw',plan.cw+'px');
   if(i===me)el.style.setProperty('--lift',plan.lift+'px');
+  tiltInfo(el,hand,plan.line);
+  // stacked rows (phone upright): the sticker sits just after the last card, inside the seat
+  const bd=el.querySelector('.badge'),last=plan.at[plan.at.length-1];
+  if(i!==me&&!bd.hidden&&getComputedStyle(bd).position==='absolute'){bd.style.right='auto';bd.style.left=Math.max(0,Math.min(hand.offsetLeft+(last?last.x+plan.cw:0)+8,el.clientWidth-8-bd.offsetWidth))+'px'}
   const keep=new Set(ids);
   for(const[id,e]of el.cards)if(!keep.has(id)){e.remove();el.cards.delete(id)}
   const dupVal=p.status==='busted'?dupOf(p):-1;
@@ -578,6 +595,24 @@ function layHand(i,p){
     e.classList.toggle('held',hl.includes(id));e.style.setProperty('--k',k);
     e.classList.toggle('dup',kindOf(id)==='num'&&numOf(id)===dupVal);
   });
+}
+// Turns a seat's name line with its hand: about the hand's centre, by the hand's angle, moved down to
+// sit 3px above the cards' top edge, and slid along the tilt if the turned text would leave the seat
+// (a long name, a sticker, a wide fallback font). Layout offsets ignore transforms and animations, so
+// this is stable across re-lays and while a sticker is stamping in.
+function tiltInfo(el,hand,l){
+  const info=el.querySelector('.info'),s=info.style;
+  if(!l||!l.r){s.transform=s.transformOrigin='';return}
+  const ox=hand.offsetLeft+l.x,oy=hand.offsetTop+l.y,t=hand.offsetTop+l.top-3-(info.offsetTop+info.offsetHeight);
+  const a=l.r*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+  // the turned text's horizontal extent (seat coordinates) before any slide
+  let x0=Infinity,x1=-Infinity;
+  for(const c of info.children){if(c.hidden)continue;
+    for(const[x,y]of[[c.offsetLeft,c.offsetTop],[c.offsetLeft+c.offsetWidth,c.offsetTop],[c.offsetLeft,c.offsetTop+c.offsetHeight],[c.offsetLeft+c.offsetWidth,c.offsetTop+c.offsetHeight]]){
+      const X=ox+(x-ox)*ca-(y+t-oy)*sa;x0=Math.min(x0,X);x1=Math.max(x1,X)}}
+  const W=el.clientWidth,dx=x1-x0>W?0:x1>W-2?(W-2-x1)/ca:x0<2?(2-x0)/ca:0;
+  s.transformOrigin=`${(ox-info.offsetLeft).toFixed(1)}px ${(oy-info.offsetTop).toFixed(1)}px`;
+  s.transform=`rotate(${l.r}deg) translate(${dx.toFixed(1)}px,${t.toFixed(1)}px)`;
 }
 function dupOf(p){const c={};for(const id of p.hand.nums){const n=numOf(id);if(c[n])return n;c[n]=1}return -1}
 function renderSeat(i){

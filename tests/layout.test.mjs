@@ -69,6 +69,26 @@ async function check(page, w, h, label) {
     assert.ok(apart(s, header) && apart(s, footer), `${label}: a seat runs under the score boxes or buttons`);
     assert.ok(apart(s, mid), `${label}: a seat runs under the deck strip`);
   }
+  // the deck and discard pile sit side by side in the middle of the table, like a real one, clear of
+  // every hand and of the message line
+  const table = await rect(page, '#table'), piles = await rect(page, '#piles'), msg = await rect(page, '#msg');
+  assert.ok(Math.abs(piles.x + piles.w / 2 - (table.x + table.w / 2)) <= 6, `${label}: the piles are centred on the table (${piles.x + piles.w / 2} vs ${table.x + table.w / 2})`);
+  const deck = await rect(page, '#deck'), disc = await rect(page, '#disc');
+  assert.ok(Math.abs(deck.y - disc.y) < 1 && deck.r <= disc.x, `${label}: deck and discard sit side by side`);
+  assert.ok(apart(piles, msg), `${label}: the message runs over the piles`);
+  assert.ok(msg.x >= table.x - 1 && msg.r <= table.r + 1, `${label}: the message stays on the table`);
+  const cards = await page.$$eval('.seat .hand .card', es => es.map(c => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom }; }));
+  for (const c of cards) assert.ok(apart(c, piles) && apart(c, msg), `${label}: a hand runs over the piles or the message`);
+  // seat text (name, totals, sticker, dealer chip) turns with its hand: its turned bounding box stays on
+  // screen and clear of every other seat's text and cards
+  const texts = await page.$$eval('.seat', es => es.map(e => ({ p: e.dataset.p,
+    boxes: [...e.querySelectorAll('.info .who, .info .tot, .info .badge:not([hidden]), .info .dealer:not([hidden])')].map(t => { const r = t.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom }; }),
+    cards: [...e.querySelectorAll('.hand .card')].map(c => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom }; }) })));
+  for (const s of texts) for (const t of s.boxes) {
+    assert.ok(t.x >= 0 && t.y >= 0 && t.r <= w + 0.5 && t.b <= h + 0.5, `${label}: seat ${s.p} text is off screen`);
+    for (const [name, o] of [['score boxes', header], ['buttons', footer], ['piles', piles], ['message', msg]]) assert.ok(apart(t, o), `${label}: seat ${s.p} text runs under the ${name} (${JSON.stringify([t, o])})`);
+    for (const o of texts) if (o !== s) for (const x of [...o.boxes, ...o.cards]) assert.ok(apart(t, x), `${label}: seat ${s.p} text overlaps seat ${o.p} (${JSON.stringify([t, x])})`);
+  }
   for (const id of ['#hitBtn', '#stayBtn', '#optBtn']) {
     const r = await rect(page, id);
     assert.ok(r.x >= 0 && r.y >= 0 && r.r <= w && r.b <= h, `${label}: ${id} is on screen`);
@@ -138,6 +158,9 @@ test('the target picker covers each seat it offers with a big button', async () 
     const picks = await page.$$eval('#table.picking .seat.can .pick', es => es.map(e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; }));
     assert.equal(picks.length, 4, `${w}x${h}`);
     for (const p of picks) assert.ok(p.w >= 44 && p.h >= 44, `${w}x${h}: pick target ${p.w}x${p.h}`);
+    // the pick labels stay upright even where the seat's own text turns with its hand
+    const upright = await page.$$eval('.seat.can .pick', es => es.every(e => { for (let n = e; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).transform !== 'none' && !n.classList.contains('seat')) return false; return true; }));
+    assert.ok(upright, `${w}x${h}: a pick label is turned`);
     // the seat under each pick button really receives the tap
     const hits = await page.$$eval('.seat.can .pick', es => es.map(e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.pick') === e; }));
     assert.ok(hits.every(Boolean), `${w}x${h}: a pick button is covered`);
@@ -163,7 +186,14 @@ test('the table follows the screen when it turns', async () => {
 const turns = page => page.$$eval('#bots .seat', es => es.map(e => {
   const cs = [...e.querySelectorAll('.hand .card')];
   const ys = cs.map(c => { const r = c.getBoundingClientRect(); return r.y + r.height / 2; });
-  return { r: cs.map(c => parseFloat(c.style.rotate) || 0), y: ys.reduce((a, b) => a + b, 0) / (ys.length || 1), bg: getComputedStyle(e).backgroundColor, shadow: getComputedStyle(e).boxShadow };
+  // the name line's turn, and where its centre sits in the hand's own (turned) frame: how far above the
+  // top edge of the cards, measured across the tilt
+  const m = new DOMMatrix(getComputedStyle(e.querySelector('.info')).transform), ti = Math.round(Math.atan2(m.b, m.a) * 1800 / Math.PI) / 10;
+  const r0 = (parseFloat(cs[0]?.style.rotate) || 0) * Math.PI / 180, cx = cs.reduce((a, c) => { const r = c.getBoundingClientRect(); return [a[0] + r.x + r.width / 2, a[1] + r.y + r.height / 2]; }, [0, 0]).map(v => v / (cs.length || 1));
+  const across = (x, y) => -(x - cx[0]) * Math.sin(r0) + (y - cx[1]) * Math.cos(r0);
+  const nm = e.querySelector('.info .who').getBoundingClientRect(), ch = cs[0]?.offsetHeight || 0;
+  return { r: cs.map(c => parseFloat(c.style.rotate) || 0), y: ys.reduce((a, b) => a + b, 0) / (ys.length || 1), bg: getComputedStyle(e).backgroundColor, shadow: getComputedStyle(e).boxShadow,
+    ti, above: -ch / 2 - across(nm.x + nm.width / 2, nm.y + nm.height / 2) };
 }));
 test('bots sit in an arc: outer hands tilt toward the middle and sit lower; seats have no panels', async () => {
   for (const [w, h] of [[1280, 800], [1920, 1080], [844, 390]]) {
@@ -175,6 +205,9 @@ test('bots sit in an arc: outer hands tilt toward the middle and sit lower; seat
     assert.ok(m.r.every(a => a === 0), `${w}x${h}: the middle hand is straight`);
     assert.equal(l.r[0], -r.r[0], `${w}x${h}: the outer seats mirror each other`);
     assert.ok(l.y > m.y && r.y > m.y, `${w}x${h}: outer hands sit lower than the middle one`);
+    // each seat's name line turns with its hand and sits just above its cards, across the tilt
+    for (const s of [l, m, r]) assert.ok(Math.abs(s.ti - s.r[0]) < 0.2, `${w}x${h}: the name line turns with the hand (${s.ti} vs ${s.r[0]})`);
+    for (const s of [l, r]) assert.ok(s.above > 0 && s.above < 24, `${w}x${h}: the name line sits just above the cards (${s.above.toFixed(1)}px)`);
     for (const s of [l, m, r]) assert.ok(s.bg === 'rgba(0, 0, 0, 0)' && s.shadow === 'none', `${w}x${h}: a seat has no panel`);
     assert.ok(await page.$$eval('#meSeat', es => es.every(e => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(e).boxShadow === 'none')), 'your seat has no panel');
     assert.deepEqual(errors, []);
@@ -188,7 +221,7 @@ test('bots sit in an arc: outer hands tilt toward the middle and sit lower; seat
   await ctx.close();
   // phones upright stack the bots as rows: no tilt
   const p = await open(390, 844, { bots: 3, full: true });
-  assert.ok((await turns(p.page)).every(s => s.r.every(a => a === 0)), 'portrait bot hands are straight');
+  assert.ok((await turns(p.page)).every(s => s.r.every(a => a === 0) && s.ti === 0), 'portrait bot hands and their text are straight');
   await p.ctx.close();
 });
 
