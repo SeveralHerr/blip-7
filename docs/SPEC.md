@@ -14,6 +14,9 @@ first-class feature.
 - Players: the owner vs 2 or 3 bots on one device (pick on the title screen; default 3 bots).
 - Tests: same as the siblings: `node --test` engine tests (rules, deck, scoring, bots, sim), plus
   Playwright play / layout / options / app tests in Chromium. Not TDD-first. Gate: `npm test`.
+- Reuse (owner, mid-build): copy as much as possible from Bolitaire and Bahjong rather than
+  re-invent: README voice and structure, animated background, Bolitaire's card style, CRT effect,
+  menus, Options, sounds, music. Copy-and-adapt their blocks literally.
 - Ship: full sibling setup (CI, GitHub Pages, release workflow, screenshots workflow, PWA), pushed to `main`.
 
 ## Orchestrator judgement decisions
@@ -84,6 +87,16 @@ Blip7.bustChance(state, player)                 // P(next card busts), counting 
 Blip7.roundScore(state, player) -> {numbers, doubled, mods, bonus, total, busted}
 Blip7.hint(state, player) -> {advice:'hit'|'stay', bustChance, expected, reason}  // coach text input
 ```
+
+As built (engine lane, binding over the sketch above):
+- `newGame` does not deal: it returns round 0 with pending `{type:'nextRound'}`; `act({type:'nextRound'})` deals.
+- Test seams: `newGame({deck, dealer})`; top card is `deck[0]`; default dealer is the last seat.
+- `pending` turn is `{type:'turn', player, canStay}`.
+- A target prompt appears only with 2+ options; one option resolves itself and emits `give`.
+- Spent actions / used Extra Lives go to `table`, which joins the discard at the next round.
+  Card count deck + discard + table + hands + stack = 94 at every step (sim gate).
+- Bots: `careful` Mossy, `steady` Juniper, `bold` Rocket. Coach-following player wins 27 % of
+  4-player games (fair 25 %).
 
 Card ids are stable strings: `n0`, `n1a`.. (number + copy letter), `halt1..3`, `triple1..3`,
 `life1..3`, `p2 p4 p6 p8 p10`, `x2`.
