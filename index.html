@@ -67,8 +67,17 @@ footer .go:not(:disabled){animation:ready 1.1s ease-in-out infinite}
 .f .ic{position:absolute;left:12%;right:12%;top:24%;height:52%}
 .f .ic svg{width:100%;height:100%;display:block}
 .f .lb{position:absolute;left:0;right:0;bottom:5%;text-align:center;font-family:Silkscreen,sans-serif;font-size:calc(var(--cw)*.13);white-space:nowrap;letter-spacing:-.04em}
-.card.dup .in{box-shadow:0 0 0 3px #ff4d4a,0 calc(var(--cw)*.07) 0 rgba(0,0,0,.45)}
+.card.dup .in{box-shadow:0 0 0 3px #ff4d4a,0 0 14px 3px rgba(255,77,74,.65),0 calc(var(--cw)*.07) 0 rgba(0,0,0,.45);animation:dupjolt .5s cubic-bezier(.3,1.6,.5,1) both}
+.card.dup::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:3px;z-index:3;translate:-50% 0;background:linear-gradient(transparent,#ff4d4a 20% 80%,transparent);clip-path:polygon(0 0,100% 0,100% 30%,0 45%,100% 60%,0 75%,100% 100%,0 100%);opacity:0;animation:crack .35s .15s forwards}
+@keyframes dupjolt{0%{transform:translateY(-10px) rotate(-6deg) scale(1.08)}40%{transform:translateY(0) rotate(4deg)}70%{transform:rotate(-2deg)}100%{transform:none}}
+@keyframes crack{to{opacity:.9}}
 .card.held{z-index:12}
+.seat.s-blip7 .card.up .in{animation:hop .5s cubic-bezier(.3,1.6,.5,1) calc(var(--k,0)*70ms + .15s) 3 both}
+@keyframes hop{0%,100%{transform:none}40%{transform:translateY(-22%) rotate(-5deg) scale(1.06)}}
+/* bust odds: a red tag on each number you hold, counting the cards left that would bust you */
+.card[data-risk]::after{content:attr(data-risk);position:absolute;right:-5px;top:-7px;z-index:2;min-width:calc(var(--cw)*.24);height:calc(var(--cw)*.24);padding:0 3px;border-radius:99px;background:var(--red);color:#fff;font:calc(var(--cw)*.15)/calc(var(--cw)*.24) Silkscreen,monospace;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.45),0 0 0 2px var(--paper);animation:riskin .3s cubic-bezier(.3,1.8,.5,1) both;animation-delay:calc(var(--k,0)*50ms)}
+.card[data-risk="0"]::after{content:"safe";background:var(--green);font-size:calc(var(--cw)*.11)}
+@keyframes riskin{from{transform:scale(0)}}
 .card.held .in{animation:hover 1s ease-in-out infinite alternate}
 @keyframes hover{from{transform:translateY(-3px) rotate(-3deg)}to{transform:translateY(-9px) rotate(3deg)}}
 /* ---------- the table ---------- */
@@ -77,7 +86,7 @@ footer .go:not(:disabled){animation:ready 1.1s ease-in-out infinite}
 #bots .seat{flex:1}
 .seat{position:relative;display:flex;flex-direction:column;gap:3px;background:var(--seat);border-radius:12px;padding:6px 8px 8px;box-shadow:0 4px 0 var(--edge),inset 0 0 0 2px rgba(255,255,255,.07);transition:box-shadow .25s,opacity .3s;min-height:0}
 .seat.turn{box-shadow:0 4px 0 var(--edge),inset 0 0 0 3px var(--gold),0 0 18px rgba(255,211,107,.45)}
-.seat.s-busted .hand{filter:grayscale(.75) brightness(.7)}
+.seat.s-busted .card:not(.dup){filter:grayscale(.75) brightness(.7)}
 .info{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;line-height:1}
 .nm{flex:1 1 100%;display:flex;align-items:center;gap:6px;font-size:23px;white-space:nowrap;overflow:hidden;padding-right:64px}
 .nm .who{overflow:hidden;text-overflow:ellipsis}
@@ -89,18 +98,23 @@ footer .go:not(:disabled){animation:ready 1.1s ease-in-out infinite}
 .tot .rp{font-size:22px;color:#7cf0a5}
 .seat.s-busted .tot .rp{color:#ff8f8c;text-decoration:line-through}
 .pips{margin-left:auto;display:flex;gap:3px;padding:2px 0}
-.pips i{width:11px;height:11px;border-radius:3px;background:rgba(255,255,255,.12);box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}
-.pips i.on{background:var(--gold);box-shadow:inset 0 -2px 0 #b87c13}
+.pips{gap:2px}
+.pips i{width:13px;height:13px;border-radius:3px;background:rgba(255,255,255,.12);box-shadow:inset 0 -2px 0 rgba(0,0,0,.35);font:8px/12px Silkscreen,monospace;font-style:normal;text-align:center;letter-spacing:-1px;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.5);overflow:hidden}
+.pips i.on{background:var(--pc,var(--gold));box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.25)}
+#meSeat .pips i{width:17px;height:17px;font-size:10px;line-height:16px;border-radius:4px}
 .pips i.on.pop{animation:bump .35s cubic-bezier(.3,1.8,.5,1)}
-.seat.s-blip7 .pips i.on{background:#7cf0a5;box-shadow:inset 0 -2px 0 #23824a}
+.seat.s-blip7 .pips i.on{animation:pipwin .9s ease-in-out infinite alternate}
+.seat.s-blip7 .pips i.on:nth-child(2){animation-delay:.1s}.seat.s-blip7 .pips i.on:nth-child(3){animation-delay:.2s}.seat.s-blip7 .pips i.on:nth-child(4){animation-delay:.3s}.seat.s-blip7 .pips i.on:nth-child(5){animation-delay:.4s}.seat.s-blip7 .pips i.on:nth-child(6){animation-delay:.5s}.seat.s-blip7 .pips i.on:nth-child(7){animation-delay:.6s}
+@keyframes pipwin{to{transform:translateY(-3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 0 8px 1px #ffd36b}}
 .badge{position:absolute;top:-7px;right:8px;z-index:6;font:13px Silkscreen,monospace;font-style:normal;padding:3px 7px 4px;border-radius:6px;background:#4b4f75;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.45);transform:rotate(3deg);white-space:nowrap}
 .badge.s-in{background:var(--green)}.badge.s-stayed{background:var(--orange)}.badge.s-halted{background:var(--ice);color:var(--ink)}
 .badge.s-busted{background:var(--red)}.badge.s-blip7{background:linear-gradient(90deg,#e8423f,#f09a1c,#ffd36b,#38a865,#1a86d9,#9b5de5);background-size:200% 100%;animation:shine 1s linear infinite}
 @keyframes shine{to{background-position:200% 0}}
 .badge.stamp{animation:stamp .4s cubic-bezier(.3,1.8,.5,1)}
 @keyframes stamp{0%{transform:scale(2.4) rotate(-12deg);opacity:0}100%{transform:rotate(3deg)}}
-.tri{position:absolute;left:8px;top:-8px;z-index:6;font:13px Silkscreen,monospace;font-style:normal;padding:3px 7px 4px;border-radius:6px;background:var(--orange);box-shadow:0 3px 0 rgba(0,0,0,.45);transform:rotate(-3deg)}
+.tri{position:absolute;left:50%;top:-9px;translate:-50% 0;animation:tripulse .7s ease-in-out infinite alternate;z-index:6;font:13px Silkscreen,monospace;font-style:normal;padding:3px 7px 4px;border-radius:6px;background:var(--orange);box-shadow:0 3px 0 rgba(0,0,0,.45);transform:rotate(-3deg)}
 .tri[hidden]{display:none}
+@keyframes tripulse{to{box-shadow:0 3px 0 rgba(0,0,0,.45),0 0 12px 2px rgba(240,154,28,.7)}}
 .hand{position:relative;flex:1;min-height:30px}
 .frost{position:absolute;inset:0;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .5s;z-index:4;
   background:linear-gradient(135deg,rgba(95,211,255,.35),rgba(180,240,255,.12) 40%,rgba(95,211,255,.3)),repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 3px,transparent 3px 9px);box-shadow:inset 0 0 0 3px rgba(150,230,255,.8),inset 0 0 22px rgba(150,230,255,.6)}
@@ -111,15 +125,24 @@ footer .go:not(:disabled){animation:ready 1.1s ease-in-out infinite}
 .bubble{position:absolute;left:50%;top:-10px;transform:translate(-50%,-100%) scale(.6);opacity:0;z-index:20;background:var(--paper);color:var(--ink);font-size:20px;line-height:1;padding:5px 10px 7px;border-radius:9px;box-shadow:0 3px 0 rgba(0,0,0,.45);white-space:nowrap;pointer-events:none;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .15s}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--paper)}
 .bubble.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
+@media not (max-aspect-ratio:4/5){
+  #bots .bubble{top:34px;transform:translate(-50%,0) scale(.6)}
+  #bots .bubble.on{transform:translate(-50%,0) scale(1)}
+  #bots .bubble::after{bottom:auto;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--paper)}
+}
 .pick{position:absolute;inset:0;z-index:15;display:none;border-radius:12px;background:rgba(56,168,101,.28);box-shadow:inset 0 0 0 3px #7cf0a5;font-size:26px;min-height:0;animation:pickglow .8s ease-in-out infinite alternate}
-.pick b{font-weight:400;background:var(--green);padding:3px 12px 5px;border-radius:8px;box-shadow:0 4px 0 rgba(0,0,0,.5)}
+.pick b{font-weight:400;background:var(--green);padding:3px 12px 5px;border-radius:8px;box-shadow:0 4px 0 rgba(0,0,0,.5);position:relative}
+.pick .pp{font:12px Silkscreen,monospace;color:#d9ffe6;margin-left:7px;vertical-align:3px}
+.pick .cp{display:none;position:absolute;left:50%;top:50%;translate:-50% -170%;font:11px Silkscreen,monospace;font-style:normal;color:var(--ink);background:var(--gold);padding:2px 6px 3px;border-radius:5px;box-shadow:0 2px 0 rgba(0,0,0,.45);white-space:nowrap;animation:wave 1.6s ease-in-out infinite}
+.seat.sug .pick .cp{display:block}
+.seat.sug .pick b{box-shadow:0 4px 0 rgba(0,0,0,.5),0 0 0 3px var(--gold)}
 @keyframes pickglow{to{background:rgba(56,168,101,.45)}}
 #table.picking .seat.can .pick{display:grid;place-items:center}
 #table.picking .seat:not(.can){opacity:.55}
 /* the middle strip: deck, discard and the narrator / coach */
 #mid{display:flex;gap:10px;align-items:center;min-height:0}
 .pile{position:relative;flex:none;--cw:46px;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:7px}
-.pile small{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);z-index:3;font:12px Silkscreen,monospace;background:var(--edge);padding:1px 5px 2px;border-radius:5px;white-space:nowrap}
+.pile small{position:absolute;left:50%;bottom:-6px;translate:-50% 0;z-index:3;font:12px Silkscreen,monospace;background:var(--edge);padding:1px 5px 2px;border-radius:5px;white-space:nowrap}
 #deck::before,#deck::after{content:"";position:absolute;inset:0;border-radius:7px;background:#4a35a0;box-shadow:0 2px 0 rgba(0,0,0,.5)}
 #deck::before{transform:translate(3px,3px)}#deck::after{transform:translate(1.5px,1.5px)}
 #deck .card{z-index:1}
@@ -127,10 +150,21 @@ footer .go:not(:disabled){animation:ready 1.1s ease-in-out infinite}
 #deck.shuffling .card{animation:riffle .5s ease-in-out 2}
 @keyframes riffle{25%{transform:translateX(-14px) rotate(-10deg)}75%{transform:translateX(14px) rotate(10deg)}}
 #disc{border:2px dashed rgba(255,255,255,.18)}
+#deck.empty::after,#disc.empty::after{content:attr(data-empty);position:absolute;inset:0;display:grid;border-radius:7px;place-items:center;text-align:center;white-space:pre;font:8px/1.25 Silkscreen,monospace;color:rgba(255,255,255,.38);transform:none;background:none;box-shadow:none;letter-spacing:0}
 #msg{flex:1;min-height:58px;background:rgba(18,14,38,.78);border-radius:10px;padding:5px 10px 6px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.06);font-size:21px;line-height:1.05;display:flex;flex-direction:column;justify-content:center}
-#coach{color:#cfc6ff;font-size:18px;margin-top:3px}
+#coach{color:#cfc6ff;font-size:18px;margin-top:3px;cursor:pointer}
+#coach .cl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+#coach .rk{display:inline-flex;align-items:center;gap:5px}
+#coach .rk .num{color:hsl(var(--h),85%,62%)}
+#coach .meter{display:inline-block;width:70px;height:9px;border-radius:5px;background:rgba(0,0,0,.45);box-shadow:inset 0 1px 0 rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.1);overflow:hidden}
+#coach .meter i{display:block;height:100%;background:hsl(var(--h),80%,52%);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25);animation:meterin .45s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes meterin{from{width:0}}
+#coach .why-t{display:none;font:11px Silkscreen,monospace;color:var(--gold);opacity:.8}
+#coach .why{margin-top:2px}
+#coach .lifechip{font:11px Silkscreen,monospace;color:#fff;background:#ff5c8a;padding:2px 6px 3px;border-radius:5px;box-shadow:0 2px 0 rgba(0,0,0,.4)}
 #coach[hidden]{display:none}
-#coach .adv{display:inline-block;padding:0 7px 2px;border-radius:5px;margin-right:6px;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+#say .kb{color:#9d93c9;font-size:.85em;white-space:nowrap}
+#coach .adv{display:inline-block;padding:0 7px 2px;border-radius:5px;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.4)}
 #coach .adv.hit{background:var(--green)}#coach .adv.stay{background:var(--orange)}
 #coach .num{color:var(--gold)}
 #meSeat{min-height:0}
@@ -146,6 +180,8 @@ footer .go:not(:disabled){animation:ready 1.1s ease-in-out infinite}
 #tip em{display:block;font:11px Silkscreen,monospace;color:#7d7598;font-style:normal;margin-top:3px}
 .pop{position:fixed;z-index:58;pointer-events:none;font-size:30px;padding:1px 9px 4px;border-radius:8px;background:var(--green);box-shadow:0 3px 0 rgba(0,0,0,.45);white-space:nowrap;animation:pop 1.1s ease-out forwards}
 @keyframes pop{0%{transform:translate(-50%,-50%) scale(.4)}15%{transform:translate(-50%,-70%) scale(1.25)}30%{transform:translate(-50%,-75%) scale(1)}100%{transform:translate(-50%,-150%);opacity:0}}
+.pop.big{font-size:46px;padding:2px 14px 6px;color:var(--ink);background:linear-gradient(90deg,#ffd36b,#fff3c4,#ffd36b);box-shadow:0 5px 0 rgba(0,0,0,.45),0 0 0 3px #fff,0 0 24px rgba(255,211,107,.8);animation:popbig 2s ease-out .3s both}
+@keyframes popbig{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}12%{transform:translate(-50%,-80%) scale(1.3);opacity:1}24%{transform:translate(-50%,-85%) scale(1) rotate(-3deg)}75%{transform:translate(-50%,-95%) scale(1) rotate(2deg);opacity:1}100%{transform:translate(-50%,-140%);opacity:0}}
 #banner{position:fixed;left:50%;top:45%;z-index:57;pointer-events:none;font-size:clamp(60px,16vw,120px);line-height:1;white-space:nowrap;opacity:0;transform:translate(-50%,-50%);display:flex}
 #banner.go{animation:banner 1.5s cubic-bezier(.2,1.4,.4,1) forwards}
 @keyframes banner{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-12deg)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}25%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
@@ -198,6 +234,7 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
 .help{text-align:left;font-size:20px;line-height:1.12}
 .help h3{font-size:24px;font-weight:400;color:var(--gold);margin:14px 0 4px}
 .help p{margin:4px 0}
+.help b{font-weight:400;color:#fff}
 .help ul{margin:4px 0;padding-left:20px}
 .house{display:inline-block;font:11px Silkscreen,monospace;background:#4b4f75;color:#ffd36b;padding:2px 5px 3px;border-radius:4px;vertical-align:2px;margin-right:4px}
 .gal{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;--cw:54px}
@@ -215,6 +252,8 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
   #bots .pips{margin-left:0}
   #bots .nm small{display:none}
   #msg{font-size:19px}#coach{font-size:16px}
+  #coach .cl{gap:2px 7px}#coach .meter{width:48px}
+  #coach:not(.open) .why{display:none}#coach .why-t{display:inline}#coach.open .why-t{display:none}
   #bots .bubble{left:auto;right:6px;top:4px;transform:translate(0,-100%) scale(.6)}
   #bots .bubble.on{transform:translate(0,-60%) scale(1)}
   #bots .bubble::after{left:auto;right:18px}
@@ -234,6 +273,7 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
   #meSeat .pips{margin-left:0}
   #mid{gap:8px}.pile{--cw:34px}
   #msg{min-height:44px;font-size:18px;padding:3px 8px 4px}#coach{font-size:16px}
+  #coach:not(.open) .why{display:none}#coach .why-t{display:inline}#coach.open .why-t{display:none}
   footer{flex-direction:column;gap:9px;padding:8px 8px 13px 0}
   footer button{padding:0 4px;line-height:1}
   footer #hitBtn,footer #stayBtn{font-size:26px}
@@ -429,7 +469,6 @@ const deckCount=st=>st.deck.length;
 const discCount=st=>st.discard.length+(st.table||[]).length;
 const discTop=st=>(st.table&&st.table.length?st.table[st.table.length-1]:st.discard[st.discard.length-1])||null;
 function handCards(p){const h=p.hand;return[...h.nums.slice().sort((a,b)=>numOf(a)-numOf(b)),...h.mods.slice().sort(),...(h.life?[h.life]:[])]}
-const uniq=p=>new Set(p.hand.nums.map(numOf)).size;
 const cardsHeld=p=>p.hand.nums.length+p.hand.mods.length+(p.hand.life?1:0);
 const livePts=(st,i)=>pl(st,i).status==='busted'?0:B.roundScore(st,i).total;
 const roundNo=st=>Math.max(1,st.round||0);
@@ -459,31 +498,48 @@ function buildSeats(){
     el.innerHTML=`<div class="info"><div class="nm"><i class="dealer" hidden title="Dealer">D</i><span class="who">${i===me?'You':p.name}</span>${i===me?'':`<small>${p.style||''}</small>`}</div>
       <div class="tot"><b>0</b><span class="rp"></span></div><div class="pips">${'<i></i>'.repeat(7)}</div></div>
       <div class="hand"></div><em class="badge"></em><em class="tri" hidden></em><div class="frost"></div><div class="flash"></div>
-      <div class="bubble"></div><button class="pick" data-p="${i}" aria-label="Give the card to ${i===me?'yourself':p.name}"><b>${i+1} · ${i===me?'You':p.name}</b></button>`;
+      <div class="bubble"></div><button class="pick" data-p="${i}" aria-label="Give the card to ${i===me?'yourself':p.name}"><b>${i+1} · ${i===me?'You':p.name}<span class="pp"></span></b><em class="cp">Coach pick</em></button>`;
     el.cards=new Map();seatEls[i]=el;
     // the middle strip grows and shrinks with the coach line: keep each fan fitted to its hand
     new ResizeObserver(()=>{if(V&&seatEls[i]===el)layHand(i,pl(V,i))}).observe(el.querySelector('.hand'));
   }
 }
-// Lays one seat's cards out as an overlapping fan that always fits inside the hand area.
+// Lays one seat's cards out inside the hand area: the number cards (the ones that count toward 7 and
+// can bust you) in a row, then a gap, then the extras (bonus cards, Extra Life, action cards waiting
+// for a target). Cards sit side by side when there is room and fan when there is not.
 function layHand(i,p){
-  const el=seatEls[i],hand=el.querySelector('.hand'),hl=held[i]||[],ids=[...handCards(p),...hl];
+  const el=seatEls[i],hand=el.querySelector('.hand'),hl=held[i]||[];
+  const nums=p.hand.nums.slice().sort((a,b)=>numOf(a)-numOf(b));
+  const ext=[...p.hand.mods.slice().sort(),...(p.hand.life?[p.hand.life]:[]),...hl],ids=[...nums,...ext];
   const W=hand.clientWidth,H=hand.clientHeight;
   const cw=Math.max(18,Math.min((H-4)/1.4,i===me?110:88,W/2.2));
-  const n=ids.length,room=n>1?(W-cw)/(n-1):0;
-  const step=Math.min(cw*(i===me?.74:.62),room);
-  const x0=i===me?Math.max(0,(W-(cw+step*(n-1)))/2):0;
+  const n=ids.length,gap=nums.length&&ext.length?Math.min(cw*.32,W*.05):0;
+  const room=n>1?(W-cw-gap)/(n-1):0;
+  const step=Math.min(cw*1.06,room);
+  const x0=i===me?Math.max(0,(W-(cw+step*(n-1)+gap))/2):0;
   hand.style.setProperty('--cw',cw+'px');
   const keep=new Set(ids);
   for(const[id,e]of el.cards)if(!keep.has(id)){e.remove();el.cards.delete(id)}
   const dupVal=p.status==='busted'?dupOf(p):-1;
+  // On your turn each number you hold shows how many cards left in the deck would bust you with it.
+  const risk=i===me&&prefs.coach&&myTurn()&&p.status==='in'&&!p.hand.life?poolCount():null;
   ids.forEach((id,k)=>{
     let e=el.cards.get(id);
     if(!e){e=cardEl(id);el.cards.set(id,e);hand.appendChild(e)}
-    e.style.left=(x0+k*step)+'px';e.style.top=Math.max(0,(H-cw*1.4)/2)+'px';e.style.zIndex=k+1;
-    e.classList.toggle('held',hl.includes(id));
+    e.style.left=(x0+k*step+(k>=nums.length?gap:0))+'px';e.style.top=Math.max(0,(H-cw*1.4)/2)+'px';e.style.zIndex=k+1;
+    e.classList.toggle('held',hl.includes(id));e.style.setProperty('--k',k);
     e.classList.toggle('dup',kindOf(id)==='num'&&numOf(id)===dupVal);
+    const r=risk&&kindOf(id)==='num'?risk[numOf(id)]||0:null;
+    if(r!=null){e.dataset.risk=r;e.title=r?`${r} more ${numOf(id)}${r>1?'s':''} in the deck would bust you`:`No ${numOf(id)}s left in the deck: safe`}
+    else if(e.dataset.risk!=null){delete e.dataset.risk;e.title=''}
   });
+}
+// How many of each number are left in the pool the next card comes from (the deck, or the discard
+// pile it is reshuffled from): the same count the coach and the bots use, never the order.
+function poolCount(){
+  const pool=S.deck.length?S.deck:S.discard,c={};
+  for(const id of pool)if(kindOf(id)==='num'){const v=numOf(id);c[v]=(c[v]||0)+1}
+  return c;
 }
 // The coach line can change the middle strip height within one task, which a ResizeObserver never sees.
 const fitHands=()=>{if(V)for(let i=0;i<nPl();i++)if(seatEls[i])layHand(i,pl(V,i))};
@@ -494,12 +550,14 @@ function renderSeat(i){
   el.querySelector('.dealer').hidden=V.dealer!==i||!V.round;
   const tb=el.querySelector('.tot b');if(tb.textContent!==String(p.total)){tb.textContent=p.total;if(!instant)bump(tb)}
   el.querySelector('.rp').textContent=cardsHeld(p)||p.status!=='in'?'+'+livePts(V,i):'';
-  const u=uniq(p);
-  el.querySelectorAll('.pips i').forEach((e,k)=>{const on=k<u;if(on&&!e.classList.contains('on')){e.classList.add('on');if(!instant){e.classList.add('pop');setTimeout(()=>e.classList.remove('pop'),400)}}else if(!on)e.classList.remove('on')});
+  // the 7 pips light in the colours of the different numbers held, lowest first
+  const vals=[...new Set(p.hand.nums.map(numOf))].sort((a,b)=>a-b),u=vals.length;
+  el.querySelectorAll('.pips i').forEach((e,k)=>{const on=k<u;e.style.setProperty('--pc',on?NUMC[vals[k]]:'');e.textContent=on?vals[k]:'';
+    if(on&&!e.classList.contains('on')){e.classList.add('on');if(!instant){e.classList.add('pop');setTimeout(()=>e.classList.remove('pop'),400)}}else if(!on)e.classList.remove('on')});
   el.querySelector('.pips').title=`${u} of 7 different numbers`;
   const b=el.querySelector('.badge'),bt=STATUS[p.status]||p.status;
   if(b.textContent!==bt){b.textContent=bt;b.className='badge s-'+p.status;if(p.status!=='in'&&!instant){void b.offsetWidth;b.classList.add('stamp')}}
-  const t=el.querySelector('.tri');t.hidden=tri[i]==null;if(tri[i]!=null)t.textContent=`Triple ${tri[i]}/3`;
+  const t=el.querySelector('.tri');t.hidden=tri[i]==null;if(tri[i]!=null)t.textContent=`Triple ${'●'.repeat(tri[i])}${'○'.repeat(3-tri[i])}`;
   layHand(i,p);
 }
 let curTurn=-1;
@@ -513,9 +571,10 @@ function render(){
 function renderPiles(){
   const d=$('deck');if(!d.querySelector('.card'))d.prepend(cardEl('back'));
   const dn=V._deck??deckCount(V);
-  $('deckN').textContent=dn;d.querySelector('.card').style.visibility=dn?'':'hidden';d.classList.toggle('empty',!dn);
+  $('deckN').textContent=dn;d.querySelector('.card').style.visibility=dn?'':'hidden';d.classList.toggle('empty',!dn);d.dataset.empty='DECK\nEMPTY';
   const top=V._top!==undefined?V._top:discTop(V),dc=$('disc'),cur=dc.querySelector('.card');
   if((cur?cur.dataset.id:null)!==top){if(cur)cur.remove();if(top)dc.prepend(cardEl(top))}
+  dc.classList.toggle('empty',!top);dc.dataset.empty='USED\nCARDS';
   $('discN').textContent=V._disc??discCount(V);
 }
 // header boxes bump when their number changes (siblings)
@@ -542,9 +601,12 @@ function coach(){
   const c=$('coach');
   if(!prefs.coach||!myTurn()){c.hidden=true;return}
   const h=B.hint(S,me);if(!h){c.hidden=true;return}
-  c.innerHTML=`<span class="adv ${h.advice}">Coach: ${h.advice==='hit'?'Hit':'Stay'}</span>bust <span class="num">${Math.round(h.bustChance*100)}%</span> · bank <span class="num">${h.bank}</span> · a safe hit adds <span class="num">+${Math.round(h.expected)}</span><br>${h.reason}`;
+  const pct=Math.round(h.bustChance*100),hue=Math.round(130*Math.max(0,1-pct/45));
+  // line 1: advice, the risk meter, bank and gain; line 2: why (folded away on small screens, tap to open)
+  c.innerHTML=`<div class="cl"><span class="adv ${h.advice}">Coach: ${h.advice==='hit'?'Hit':'Stay'}</span><span class="rk" style="--h:${hue}">bust <span class="num">${pct}%</span><span class="meter"><i style="width:${Math.max(pct,2)}%"></i></span></span><span class="bk">bank <span class="num">${h.bank}</span></span><span class="bk">safe hit <span class="num">+${Math.round(h.expected)}</span></span>${pl(S,me).hand.life?'<span class="lifechip">♥ Extra Life: safe</span>':''}<span class="why-t">why?</span></div><div class="why">${h.reason}</div>`;
   c.hidden=false;
 }
+$('coach').addEventListener('click',()=>{$('coach').classList.toggle('open');fitHands()});
 
 /* ---------- tips: the first time each card or event shows up ---------- */
 const TIPS={
@@ -562,6 +624,7 @@ const TIPS={
   reshuffle:['back','Reshuffle','The deck ran out, so the discard pile was shuffled into a new deck.'],
   round:['p10','Round over','Points are added to totals. First past 200 wins the game.'],
   must:['back','First card','With no cards you must hit. Once you hold any card you may stay.'],
+  risk:['n9a','Bust odds','The red tag on each of your numbers counts the cards left in the deck that would bust you. The bigger the tags, the riskier a hit.'],
 };
 let tipQ=[],tipOn=false,tipT=0;
 function tip(k){if(instant||seen[k]||!TIPS[k])return;seen[k]=1;save();tipQ.push(k);if(!tipOn)nextTip()}
@@ -588,15 +651,32 @@ function flyIn(card,from,flip=true){
   card.animate([{transform:`translate(${dx}px,${dy}px) scale(${s}) rotate(-8deg)`},{transform:'translate(0,-12px) scale(1.12) rotate(4deg)',offset:.7},{transform:'none'}],{duration:d,easing:'cubic-bezier(.25,.9,.35,1)'});
   if(flip)setTimeout(()=>flipFx(card),d*.45);
 }
-function flyOut(el,to){
+// A copy of the card flies to `to` (a pile, or a seat's hand: it lands card-sized in the middle),
+// by way of `via` when given (an action card visits its target, then goes to the discard pile).
+function flyOut(el,to,via){
   if(instant||!el||!to)return;
-  const a=el.getBoundingClientRect(),b=to.getBoundingClientRect(),g=el.cloneNode(true);
-  g.style.setProperty('--cw',a.width+'px');
+  const a=el.getBoundingClientRect(),g=el.cloneNode(true),ac={x:a.x+a.width/2,y:a.y+a.height/2};
+  const leg=t=>{const r=t.getBoundingClientRect(),w=t.classList.contains('hand')?parseFloat(t.style.getPropertyValue('--cw'))||a.width:r.width;
+    return `translate(${r.x+r.width/2-ac.x}px,${r.y+r.height/2-ac.y}px) scale(${w/a.width})`};
+  g.style.setProperty('--cw',a.width+'px');g.classList.remove('held');
   Object.assign(g.style,{position:'fixed',left:a.x+'px',top:a.y+'px',zIndex:56,margin:0,pointerEvents:'none'});
   document.body.appendChild(g);
-  g.animate([{transform:'none'},{transform:`translate(${b.x-a.x}px,${b.y-a.y}px) scale(${b.width/a.width}) rotate(12deg)`,opacity:.5}],{duration:Math.max(200,340*spd()),easing:'ease-in'}).finished.then(()=>g.remove(),()=>g.remove());
+  const kf=via?[{transform:'none'},{transform:leg(via)+' rotate(-6deg)',offset:.5},{transform:leg(via)+' rotate(4deg)',offset:.68},{transform:leg(to)+' rotate(12deg)',opacity:.6}]
+    :[{transform:'none'},{transform:leg(to)+' rotate(12deg)',opacity:.5}];
+  g.animate(kf,{duration:Math.max(via?420:200,(via?760:340)*spd()),easing:via?'cubic-bezier(.4,0,.3,1)':'ease-in'}).finished.then(()=>g.remove(),()=>g.remove());
 }
-function popAt(el,text,bg){if(instant||!el)return;const c=centre(el),d=document.createElement('div');d.className='pop';d.textContent=text;if(bg)d.style.background=bg;d.style.left=c.x+'px';d.style.top=c.y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1150)}
+// The reshuffle: a stream of card backs flies from the discard pile into the deck.
+function streamBacks(from,to,n){
+  if(instant)return;
+  const a=from.getBoundingClientRect(),b=to.getBoundingClientRect(),dx=b.x-a.x,dy=b.y-a.y;
+  for(let k=0;k<n;k++){
+    const g=cardEl('back');g.style.setProperty('--cw',a.width+'px');
+    Object.assign(g.style,{position:'fixed',left:a.x+'px',top:a.y+'px',zIndex:56,pointerEvents:'none'});document.body.appendChild(g);
+    g.animate([{transform:'none',opacity:0},{transform:`translate(${dx/2}px,${dy/2-34}px) rotate(${k%2?-18:18}deg)`,opacity:1,offset:.5},{transform:`translate(${dx}px,${dy}px)`}],
+      {duration:Math.max(260,460*spd()),delay:k*55*Math.max(spd(),.5),easing:'ease-in-out',fill:'backwards'}).finished.then(()=>g.remove(),()=>g.remove());
+  }
+}
+function popAt(el,text,bg,cls){if(instant||!el)return;const c=centre(el),d=document.createElement('div');d.className='pop'+(cls?' '+cls:'');d.textContent=text;if(bg)d.style.background=bg;d.style.left=c.x+'px';d.style.top=c.y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),cls?2400:1150)}
 function banner(text,color){if(instant)return;const b=$('banner');b.innerHTML=[...text].map((ch,i)=>`<span style="animation-delay:${i*.08}s;color:${color||'#fff'}">${ch===' '?'\u00a0':ch}</span>`).join('');b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
 const seatCard=(i,id)=>seatEls[i]&&seatEls[i].cards.get(id);
 function bubble(i,html,ms){
@@ -670,14 +750,16 @@ const EV={
   async give(e){
     const k=kindOf(e.card),src=seatCard(e.from,e.card);
     unhold(e.from,e.card);
-    if(e.from!==e.to)flyOut(src,seatEls[e.to].querySelector('.hand'));
-    if(k==='life')pl(V,e.to).hand.life=e.card;else toDisc(e.card);
+    if(k!=='life')flyOut(src,$('disc'),seatEls[e.to].querySelector('.hand'));
+    if(k==='life')pl(V,e.to).hand.life=e.card;
     render();
     if(k==='life'&&e.from!==e.to)flyIn(seatCard(e.to,e.card),seatEls[e.from],false);
     const t=e.to===e.from?(e.to===me?'yourself':'themself'):nameOf(e.to);
     addLog(`${nameOf(e.from)} ${verb(e.from,'give')} ${NAMES[k]} to ${t}.`);
     say(`${nameOf(e.from)} ${verb(e.from,'give')} ${b(NAMES[k],ACTC[k])} to ${t}.`);
-    sfx.give();await wait(520);
+    sfx.give();
+    if(k==='life')return wait(520);
+    await wait(400);toDisc(e.card);renderPiles();await wait(160);
   },
   async halt(e){
     pl(V,e.player).status='halted';render();
@@ -736,16 +818,18 @@ const EV={
   async blip7(e){
     pl(V,e.player).status='blip7';render();
     banner('BLIP 7!',e.player===me?'#ffd36b':'#fff');confettiRain();sfx.fanfare();
-    const c=centre(seatEls[e.player]);burst(c.x,c.y,80,'confetti');popAt(seatEls[e.player],'+15','#38a865');
+    const c=centre(seatEls[e.player]);burst(c.x,c.y,80,'confetti');popAt(seatEls[e.player],'+15 bonus',null,'big');
     addLog(`${nameOf(e.player)} ${verb(e.player,'hit')} BLIP 7! (+15)`);
     say(`${b('BLIP 7!','var(--gold)')} ${nameOf(e.player)} ${verb(e.player,'have','has')} 7 different numbers. The round ends.`);
     tip('blip7');await wait(1700);
   },
   async reshuffle(e){
-    V._deck=e.count;V._disc=(V.table||[]).length;V._top=(V.table||[]).slice(-1)[0]||null;render();
-    const d=$('deck');d.classList.remove('shuffling');void d.offsetWidth;if(!instant)d.classList.add('shuffling');
-    sfx.shuffle();addLog(`Reshuffle: ${e.count} cards in the new deck.`);say(`The deck ran out: the discard pile becomes a new deck (${b(e.count,'var(--gold)')} cards).`);
-    tip('reshuffle');await wait(1000);d.classList.remove('shuffling');
+    const d=$('deck');streamBacks($('disc'),d,10);sfx.shuffle();
+    addLog(`Reshuffle: ${e.count} cards in the new deck.`);say(`The deck ran out: the discard pile becomes a new deck (${b(e.count,'var(--gold)')} cards).`);
+    await wait(420);
+    V._deck=e.count;V._disc=(V.table||[]).length;V._top=(V.table||[]).slice(-1)[0]||null;render();bump($('deckN'));
+    d.classList.remove('shuffling');void d.offsetWidth;if(!instant)d.classList.add('shuffling');
+    tip('reshuffle');await wait(800);d.classList.remove('shuffling');
   },
   async roundEnd(e){
     curTurn=-1;held={};
@@ -813,15 +897,17 @@ function myTurnStart(){
   say(none?`${b('Your turn','var(--gold)')}: you have no cards, so you must Hit.`:`${b('Your turn','var(--gold)')}: Hit or Stay?`);
   if(none)tip('must');
   coach();fitHands();
+  if(prefs.coach&&$('meSeat').querySelector('.card[data-risk]:not([data-risk="0"])'))tip('risk');
 }
 function pickStart(P){
   const opts=P.options||[];
-  seatEls.forEach((e,i)=>e.classList.toggle('can',opts.includes(i)));
-  $('table').classList.add('picking');sfx.turn();
   const k=kindOf(P.card),a=B.botAction(S,()=>.5);
+  seatEls.forEach((e,i)=>{e.classList.toggle('can',opts.includes(i));e.classList.toggle('sug',!!prefs.coach&&opts.length>1&&a&&a.target===i);
+    const q=pl(S,i);e.querySelector('.pp').textContent=`${q.total}+${livePts(S,i)}`});
+  $('table').classList.add('picking');sfx.turn();
   const sug=a&&a.target!=null?`Coach picks ${b(a.target===me?'you':nameOf(a.target),'var(--gold)')}.`:'';
   const why=k==='halt'?'Halt a rival to freeze their points, or yourself to bank safely.':k==='triple'?'Triple is risky: give it to a rival holding many numbers.':'Extra Life protects its holder from one bust.';
-  say(`Who gets your ${b(NAMES[k],ACTC[k])}? ${why}`);
+  say(`Who gets your ${b(NAMES[k],ACTC[k])}? ${why} <span class="kb">Tap a seat or press its number.</span>`);
   const c=$('coach');if(prefs.coach&&sug){c.innerHTML=sug;c.hidden=false}else c.hidden=true;
   tip('target');fitHands();
 }
@@ -929,6 +1015,7 @@ function showTitle(){
   $('playBtn').style.setProperty('--c',live()?'#4b4f75':'var(--blue)');
   for(const n of[2,3])$('bots'+n).classList.toggle('on',prefs.bots===n);
   $('title').hidden=false;
+  (live()?$('contBtn'):$('playBtn')).focus({preventScroll:true});
 }
 for(const n of[2,3])$('bots'+n).onclick=()=>{initAudio();sfx.ui();prefs.bots=n;save();showTitle()};
 $('playBtn').onclick=()=>{initAudio();sfx.start();newGame()};
@@ -961,7 +1048,7 @@ function openHelp(){
   <p>${BOTS.map(x=>`<b>${x.name}</b> (${x.style}): ${x.blurb}`).join('<br>')}</p>
   <h3>Help on the way</h3>
   <p>The coach shows your bust chance and what a safe hit adds on average (Options turns it off). Tap <b>Recap</b> (R) to see what happened last round.</p>`;
-  $('helpOv').hidden=false;$('helpDone').focus();
+  $('helpOv').hidden=false;$('helpOv').querySelector('.panel').scrollTop=0;$('helpDone').focus({preventScroll:true});
 }
 $('helpBtn').onclick=()=>{initAudio();sfx.ui();openHelp()};
 $('optHelp').onclick=()=>{sfx.ui();$('optOv').hidden=true;openHelp()};

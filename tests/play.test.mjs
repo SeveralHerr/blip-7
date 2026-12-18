@@ -25,7 +25,7 @@ async function open({ width = 1280, height = 800, mobile = false, saved } = {}) 
   await page.addInitScript(() => { window.BLIP7_SEED = 3; });
   // fast bots and no first-time tips, so the tests don't wait on them
   await page.addInitScript(([k, v]) => { if (!sessionStorage.seeded) { localStorage.setItem(k, v); sessionStorage.seeded = 1; } },
-    [KEY, JSON.stringify(saved || { prefs: { speed: 'fast' }, seen: Object.fromEntries(['num', 'mod', 'x2', 'halt', 'triple', 'life', 'target', 'bust', 'lifeUsed', 'stay', 'blip7', 'reshuffle', 'round', 'must'].map(k => [k, 1])) })]);
+    [KEY, JSON.stringify(saved || { prefs: { speed: 'fast' }, seen: Object.fromEntries(['num', 'mod', 'x2', 'halt', 'triple', 'life', 'target', 'bust', 'lifeUsed', 'stay', 'blip7', 'reshuffle', 'round', 'must', 'risk'].map(k => [k, 1])) })]);
   await page.goto(URL);
   return { ctx, page, errors };
 }
@@ -229,6 +229,47 @@ test('How to play shows every kind of card and marks the house rules', async () 
   assert.equal(await page.locator('#helpBody .house').count(), 3);
   await page.keyboard.press('Escape');
   assert.ok(await page.locator('#helpOv').isHidden());
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('keyboard only: Enter starts, H and S play, number keys pick, Enter deals the next round', async () => {
+  const { ctx, page, errors } = await open();
+  await page.waitForFunction(() => !!window.__blip);
+  // Enter on the title starts a game (the main button has the focus)
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#title').isHidden());
+  // play round 1 with the keyboard alone: hit (H) while holding under 3 cards, then stay (S); pick seats with 1-4
+  for (let k = 0; k < 60; k++) {
+    await page.waitForFunction(() => { const b = window.__blip, s = b.state(); return !b.busy && (s.pending.player === 0 || s.pending.type === 'nextRound' || s.pending.type === 'gameOver'); }, null, { timeout: 30000 });
+    const s = await state(page);
+    if (s.pending.type === 'nextRound' || s.pending.type === 'gameOver') break;
+    if (s.pending.type === 'target') await page.keyboard.press(String(s.pending.options[0] + 1));
+    else await page.keyboard.press(s.pending.canStay && s.players[0].hand.nums.length >= 2 ? 's' : 'h');
+    await idle(page);
+  }
+  await page.waitForSelector('#sumOv:not([hidden])', { timeout: 10000 });
+  assert.equal((await state(page)).round, 1);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__blip.state().round === 2, null, { timeout: 10000 });
+  // R opens the recap and Escape closes it
+  await idle(page);
+  await page.keyboard.press('r');
+  assert.ok(await page.locator('#sumOv').isVisible());
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('#sumOv').isHidden());
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('the target picker marks the coach pick and shows each seat\'s points', async () => {
+  const { ctx, page, errors } = await open();
+  await page.waitForFunction(() => !!window.__blip);
+  await page.evaluate(d => window.__blip.newGame({ seed: 5, bots: 3, deck: d, dealer: 3 }), deckWith(['halt1', 'n5a', 'n6a', 'n7a', 'n8a']));
+  await myMove(page, 'target');
+  assert.equal(await page.locator('#table.picking .seat.sug .cp').count(), 1, 'one seat carries the coach pick');
+  assert.match(await text(page, '.seat[data-p="1"] .pick .pp'), /^0\+0$/, 'total + round points (nobody dealt yet)');
+  assert.match(await text(page, '#say'), /press its number/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
