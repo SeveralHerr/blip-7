@@ -1,17 +1,16 @@
-// The Options panel: music and sound volume (saved between visits), bot speed, the coach switch,
+// The Options panel: music and sound volume (saved between visits), bot speed, the last round,
 // resetting the first-time tips, How to play and starting a new game.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { serve } from './serve.mjs';
 
-const URL = pathToFileURL(resolve('index.html')).href;
+let URL, site; // served over http: see serve.mjs
 const KEY = 'blip7-v1';
 let browser;
 
-before(async () => { browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--autoplay-policy=no-user-gesture-required'] }); });
-after(async () => { await browser.close(); });
+before(async () => { site = await serve(); URL = site.url; browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--autoplay-policy=no-user-gesture-required'] }); });
+after(async () => { await browser.close(); site.close(); });
 
 // The game's first three gain nodes are the master, music and effects levels.
 const spyGains = () => {
@@ -26,7 +25,7 @@ async function open({ width = 390, height = 844, saved } = {}) {
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(spyGains);
   await page.addInitScript(() => { window.BLIP7_SEED = 3; });
-  if (saved) await page.addInitScript(([k, v]) => { if (!sessionStorage.seeded) { localStorage.setItem(k, v); sessionStorage.seeded = 1; } }, [KEY, JSON.stringify(saved)]);
+  if (saved) await page.addInitScript(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, [KEY, JSON.stringify(saved)]);
   await page.goto(URL);
   await page.click('#playBtn');
   await page.waitForTimeout(300);
@@ -41,7 +40,7 @@ const setSlider = (page, id, v) => page.evaluate(([id, v]) => {
 const text = (page, sel) => page.locator(sel).textContent();
 const myTurn = page => page.waitForFunction(() => { const b = window.__blip, s = b.state(); return !b.busy && s.pending.type === 'turn' && s.pending.player === 0; }, null, { timeout: 20000 });
 
-test('the Options button opens a panel with both volume sliders, speed and coach', async () => {
+test('the Options button opens a panel with both volume sliders, speed and the last round', async () => {
   const { ctx, page, errors } = await open();
   assert.equal(await text(page, '#optBtn'), 'Options');
   await page.click('#optBtn');
@@ -50,7 +49,8 @@ test('the Options button opens a panel with both volume sliders, speed and coach
   assert.equal(await page.locator('#sfxVol').inputValue(), '80');
   assert.equal(await text(page, '#musVal'), '80');
   assert.match(await page.locator('#spdN').getAttribute('class'), /\bon\b/);
-  assert.match(await page.locator('#coachOn').getAttribute('class'), /\bon\b/);
+  assert.ok(await page.locator('#optRecap').isDisabled(), 'no last round to show yet');
+  assert.equal(await page.locator('#optOv [id^=coach]').count(), 0, 'no coach switch: the table shows only what a player sees');
   await page.click('#optDone');
   assert.ok(await page.locator('#optOv').isHidden());
   // tapping outside the panel closes it too, and so does Escape
@@ -116,23 +116,6 @@ test('bot speed Fast is saved and remembered', async () => {
   await ctx.close();
 });
 
-test('the coach can be switched off and on, and the choice is remembered', async () => {
-  const { ctx, page, errors } = await open({ saved: { prefs: { speed: 'fast' } } });
-  await myTurn(page);
-  assert.ok(await page.locator('#coach').isVisible());
-  await page.click('#optBtn');
-  await page.click('#coachOff');
-  await page.click('#optDone');
-  assert.ok(await page.locator('#coach').isHidden(), 'no coach line with the coach off');
-  assert.equal((await prefs(page)).coach, false);
-  await page.click('#optBtn');
-  await page.click('#coachOn');
-  await page.click('#optDone');
-  assert.ok(await page.locator('#coach').isVisible(), 'the coach is back at once');
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
-
 test('first-time tips show once, and Reset tips brings them back', async () => {
   const { ctx, page, errors } = await open({ saved: { prefs: { speed: 'fast' } } });
   await myTurn(page);
@@ -183,7 +166,7 @@ test('a tampered volume in the save is ignored: sounds still play and nothing th
   const { ctx, page, errors } = await open({ saved: { prefs: { mv: 'x', sv: 1e9, speed: '<b>', coach: 'yes', bots: 7 } } });
   // the click on New game started the audio and played sounds at the default levels
   const p = await page.evaluate(() => window.__blip.prefs);
-  assert.deepEqual([p.mv, p.sv, p.speed, p.coach], [80, 80, 'normal', true]);
+  assert.deepEqual(p, { mv: 80, sv: 80, bots: 3, speed: 'normal' }, 'unknown and bad prefs are dropped');
   assert.ok(Number.isFinite(await gain(page, 1)) && Number.isFinite(await gain(page, 2)), 'music and effect levels are numbers');
   await myTurn(page);
   await page.click('#hitBtn');

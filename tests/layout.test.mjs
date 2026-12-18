@@ -22,12 +22,14 @@ const BIG = [[1280, 800], [768, 1024], [1024, 768], [1920, 1080]];
 const FULL = ['n12a', 'n11a', 'n10a', 'n9a',  'n8a', 'n7a', 'n6a', 'n5a',  'n4a', 'n3a', 'n12b', 'n11b',
   'n2a', 'n10b', 'n9b', 'n8b',  'n1a', 'n7b', 'n6b', 'n5b',  'n0', 'p2', 'p4', 'p6',  'p8', 'x2', 'p10'];
 
-async function open(width, height, { bots = 3, full = false } = {}) {
+async function open(width, height, { bots = 3, full = false, noFonts = false } = {}) {
   const mobile = width < 768 || height < 600;
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  // no web fonts: an offline first visit, or a CI box whose fallback font is wider than Jersey 10
+  if (noFonts) await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await page.goto(URL);
   await page.evaluate(() => document.fonts.ready);
   const deck = full ? [...FULL, ...B.newDeck().filter(c => !FULL.includes(c))] : undefined;
@@ -66,13 +68,13 @@ async function check(page, w, h, label) {
     assert.ok(apart(s, header) && apart(s, footer), `${label}: a seat runs under the score boxes or buttons`);
     assert.ok(apart(s, mid), `${label}: a seat runs under the deck strip`);
   }
-  for (const id of ['#hitBtn', '#stayBtn', '#recapBtn', '#optBtn']) {
+  for (const id of ['#hitBtn', '#stayBtn', '#optBtn']) {
     const r = await rect(page, id);
     assert.ok(r.x >= 0 && r.y >= 0 && r.r <= w && r.b <= h, `${label}: ${id} is on screen`);
     assert.ok(r.w >= 44 && r.h >= 44, `${label}: ${id} is a comfortable tap target (${r.w}x${r.h})`);
     assert.ok(await page.locator(id).evaluate(e => e.scrollWidth <= e.clientWidth), `${label}: ${id} label fits`);
   }
-  for (const id of ['#totB', '#rndB', '#roundB', '#leadB']) {
+  for (const id of ['#totB', '#leadB']) {
     const r = await rect(page, id);
     assert.ok(r.x >= 0 && r.y >= 0 && r.r <= w && r.b <= h, `${label}: ${id} is on screen`);
   }
@@ -86,6 +88,16 @@ test('phones held upright stack the bots as rows; everything fits with full hand
     // your own cards are the biggest on the table
     const mine = await rect(page, '#meSeat .card'), theirs = await rect(page, '#bots .card');
     assert.ok(mine.w > theirs.w, `${w}x${h}: your cards are bigger than the bots'`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+test('with no web fonts (offline, or a wider fallback font) every phone still fits and every label fits', async () => {
+  for (const [w, h] of [[320, 568], ...PORTRAIT, ...LANDSCAPE]) {
+    const { ctx, page, errors } = await open(w, h, { bots: 3, full: true, noFonts: true });
+    assert.ok(await page.evaluate(() => ![...document.fonts].some(f => f.status === 'loaded')), 'the web fonts are really blocked');
+    await check(page, w, h, `${w}x${h} no web fonts`);
     assert.deepEqual(errors, []);
     await ctx.close();
   }

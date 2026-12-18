@@ -30,10 +30,11 @@ header{display:flex;gap:6px;padding:10px 8px 4px;max-width:780px;width:100%;marg
 .box small{display:block;font-size:16px;color:#c4bde6;white-space:nowrap}
 .box b{display:block;font-size:29px;line-height:1;font-weight:400;text-shadow:0 2px 0 rgba(0,0,0,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #totB{background:var(--blue)}#totB small{color:#d4ecff}
-#rndB{background:var(--red)}#rndB small{color:#ffd9d4}
+#leadB{background:var(--red)}#leadB small{color:#ffd9d4}
 .bump{animation:bump .3s cubic-bezier(.3,1.8,.5,1)}
 @keyframes bump{0%{transform:scale(1.35) rotate(-4deg)}100%{transform:none}}
 footer{display:flex;gap:6px;padding:6px 8px 12px;max-width:780px;width:100%;margin:0 auto}
+footer button{min-width:max-content} /* a label never squeezes past its edges, whatever font the system falls back to */
 button{font:inherit;font-size:23px;font-weight:400;color:#fff;border:0;border-radius:9px;min-height:46px;flex:1;background:var(--c,var(--red));box-shadow:0 5px 0 rgba(0,0,0,.5);cursor:pointer;text-shadow:0 2px 0 rgba(0,0,0,.35);transition:transform .07s,box-shadow .07s,filter .15s,opacity .15s;padding:0 6px}
 button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.5)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -74,72 +75,42 @@ footer .go:not(:disabled){animation:ready 1.1s ease-in-out infinite}
 .card.held{z-index:12}
 .seat.s-blip7 .card.up .in{animation:hop .5s cubic-bezier(.3,1.6,.5,1) calc(var(--k,0)*70ms + .15s) 3 both}
 @keyframes hop{0%,100%{transform:none}40%{transform:translateY(-22%) rotate(-5deg) scale(1.06)}}
-/* bust odds: a red tag on each number you hold, counting the cards left that would bust you */
-.card[data-risk]::after{content:attr(data-risk);position:absolute;right:-5px;top:-7px;z-index:2;min-width:calc(var(--cw)*.24);height:calc(var(--cw)*.24);padding:0 3px;border-radius:99px;background:var(--red);color:#fff;font:calc(var(--cw)*.15)/calc(var(--cw)*.24) Silkscreen,monospace;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.45),0 0 0 2px var(--paper);animation:riskin .3s cubic-bezier(.3,1.8,.5,1) both;animation-delay:calc(var(--k,0)*50ms)}
-.card[data-risk="0"]::after{content:"safe";background:var(--green);font-size:calc(var(--cw)*.11)}
-@keyframes riskin{from{transform:scale(0)}}
 .card.held .in{animation:hover 1s ease-in-out infinite alternate}
 @keyframes hover{from{transform:translateY(-3px) rotate(-3deg)}to{transform:translateY(-9px) rotate(3deg)}}
 /* ---------- the table ---------- */
-#table{position:relative;flex:1;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1.3fr);gap:8px;padding:10px 8px 6px;min-height:0}
+#table{position:relative;flex:1;display:grid;grid-template-rows:minmax(0,.7fr) auto minmax(0,1.5fr);gap:8px;padding:10px 8px 6px;min-height:0}
 #bots{display:flex;gap:8px;min-height:0}
 #bots .seat{flex:1}
 .seat{position:relative;display:flex;flex-direction:column;gap:3px;background:var(--seat);border-radius:12px;padding:6px 8px 8px;box-shadow:0 4px 0 var(--edge),inset 0 0 0 2px rgba(255,255,255,.07);transition:box-shadow .25s,opacity .3s;min-height:0}
 .seat.turn{box-shadow:0 4px 0 var(--edge),inset 0 0 0 3px var(--gold),0 0 18px rgba(255,211,107,.45)}
 .seat.s-busted .card:not(.dup){filter:grayscale(.75) brightness(.7)}
-.info{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;line-height:1}
-.nm{flex:1 1 100%;display:flex;align-items:center;gap:6px;font-size:23px;white-space:nowrap;overflow:hidden;padding-right:64px}
+.info{display:flex;align-items:baseline;gap:10px;line-height:1}
+.nm{flex:0 1 auto;display:flex;align-items:center;gap:6px;font-size:23px;white-space:nowrap;overflow:hidden}
 .nm .who{overflow:hidden;text-overflow:ellipsis}
-.nm small{font:12px Silkscreen,monospace;color:#b6acdf;opacity:.85}
-.dealer{display:inline-grid;place-items:center;flex:none;width:21px;height:21px;border-radius:50%;background:var(--paper);color:var(--ink);font:12px Silkscreen,monospace;font-style:normal;box-shadow:0 2px 0 rgba(0,0,0,.5),inset 0 0 0 2px var(--red)}
+.dealer{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;border-radius:50%;background:var(--paper);color:var(--ink);font:9px Silkscreen,monospace;font-style:normal;box-shadow:0 2px 0 rgba(0,0,0,.5),inset 0 0 0 2px var(--red)}
 .dealer[hidden]{display:none}
 .tot{display:flex;align-items:baseline;gap:6px}
-.tot b{font-size:30px;font-weight:400;text-shadow:0 2px 0 rgba(0,0,0,.4)}
-.tot .rp{font-size:22px;color:#7cf0a5}
+.tot b{font-size:26px;font-weight:400;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.tot .rp{font-size:20px;color:#7cf0a5}
 .seat.s-busted .tot .rp{color:#ff8f8c;text-decoration:line-through}
-.pips{margin-left:auto;display:flex;gap:3px;padding:2px 0}
-.pips{gap:2px}
-.pips i{width:13px;height:13px;border-radius:3px;background:rgba(255,255,255,.12);box-shadow:inset 0 -2px 0 rgba(0,0,0,.35);font:8px/12px Silkscreen,monospace;font-style:normal;text-align:center;letter-spacing:-1px;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.5);overflow:hidden}
-.pips i.on{background:var(--pc,var(--gold));box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.25)}
-#meSeat .pips i{width:17px;height:17px;font-size:10px;line-height:16px;border-radius:4px}
-.pips i.on.pop{animation:bump .35s cubic-bezier(.3,1.8,.5,1)}
-.seat.s-blip7 .pips i.on{animation:pipwin .9s ease-in-out infinite alternate}
-.seat.s-blip7 .pips i.on:nth-child(2){animation-delay:.1s}.seat.s-blip7 .pips i.on:nth-child(3){animation-delay:.2s}.seat.s-blip7 .pips i.on:nth-child(4){animation-delay:.3s}.seat.s-blip7 .pips i.on:nth-child(5){animation-delay:.4s}.seat.s-blip7 .pips i.on:nth-child(6){animation-delay:.5s}.seat.s-blip7 .pips i.on:nth-child(7){animation-delay:.6s}
-@keyframes pipwin{to{transform:translateY(-3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 0 8px 1px #ffd36b}}
+.badge[hidden]{display:none}
 .badge{position:absolute;top:-7px;right:8px;z-index:6;font:13px Silkscreen,monospace;font-style:normal;padding:3px 7px 4px;border-radius:6px;background:#4b4f75;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.45);transform:rotate(3deg);white-space:nowrap}
 .badge.s-in{background:var(--green)}.badge.s-stayed{background:var(--orange)}.badge.s-halted{background:var(--ice);color:var(--ink)}
 .badge.s-busted{background:var(--red)}.badge.s-blip7{background:linear-gradient(90deg,#e8423f,#f09a1c,#ffd36b,#38a865,#1a86d9,#9b5de5);background-size:200% 100%;animation:shine 1s linear infinite}
 @keyframes shine{to{background-position:200% 0}}
 .badge.stamp{animation:stamp .4s cubic-bezier(.3,1.8,.5,1)}
 @keyframes stamp{0%{transform:scale(2.4) rotate(-12deg);opacity:0}100%{transform:rotate(3deg)}}
-.tri{position:absolute;left:50%;top:-9px;translate:-50% 0;animation:tripulse .7s ease-in-out infinite alternate;z-index:6;font:13px Silkscreen,monospace;font-style:normal;padding:3px 7px 4px;border-radius:6px;background:var(--orange);box-shadow:0 3px 0 rgba(0,0,0,.45);transform:rotate(-3deg)}
-.tri[hidden]{display:none}
-@keyframes tripulse{to{box-shadow:0 3px 0 rgba(0,0,0,.45),0 0 12px 2px rgba(240,154,28,.7)}}
 .hand{position:relative;flex:1;min-height:30px}
-.frost{position:absolute;inset:0;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .5s;z-index:4;
-  background:linear-gradient(135deg,rgba(95,211,255,.35),rgba(180,240,255,.12) 40%,rgba(95,211,255,.3)),repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 3px,transparent 3px 9px);box-shadow:inset 0 0 0 3px rgba(150,230,255,.8),inset 0 0 22px rgba(150,230,255,.6)}
-.seat.s-halted .frost{opacity:1}
 .flash{position:absolute;inset:0;border-radius:12px;pointer-events:none;z-index:5;background:var(--red);opacity:0}
 .seat.shake{animation:shake .45s}
 @keyframes shake{20%,60%{transform:translateX(-5px) rotate(-1deg)}40%,80%{transform:translateX(5px) rotate(1deg)}}
-.bubble{position:absolute;left:50%;top:-10px;transform:translate(-50%,-100%) scale(.6);opacity:0;z-index:20;background:var(--paper);color:var(--ink);font-size:20px;line-height:1;padding:5px 10px 7px;border-radius:9px;box-shadow:0 3px 0 rgba(0,0,0,.45);white-space:nowrap;pointer-events:none;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .15s}
-.bubble::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--paper)}
-.bubble.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
-@media not (max-aspect-ratio:4/5){
-  #bots .bubble{top:34px;transform:translate(-50%,0) scale(.6)}
-  #bots .bubble.on{transform:translate(-50%,0) scale(1)}
-  #bots .bubble::after{bottom:auto;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--paper)}
-}
 .pick{position:absolute;inset:0;z-index:15;display:none;border-radius:12px;background:rgba(56,168,101,.28);box-shadow:inset 0 0 0 3px #7cf0a5;font-size:26px;min-height:0;animation:pickglow .8s ease-in-out infinite alternate}
 .pick b{font-weight:400;background:var(--green);padding:3px 12px 5px;border-radius:8px;box-shadow:0 4px 0 rgba(0,0,0,.5);position:relative}
 .pick .pp{font:12px Silkscreen,monospace;color:#d9ffe6;margin-left:7px;vertical-align:3px}
-.pick .cp{display:none;position:absolute;left:50%;top:50%;translate:-50% -170%;font:11px Silkscreen,monospace;font-style:normal;color:var(--ink);background:var(--gold);padding:2px 6px 3px;border-radius:5px;box-shadow:0 2px 0 rgba(0,0,0,.45);white-space:nowrap;animation:wave 1.6s ease-in-out infinite}
-.seat.sug .pick .cp{display:block}
-.seat.sug .pick b{box-shadow:0 4px 0 rgba(0,0,0,.5),0 0 0 3px var(--gold)}
 @keyframes pickglow{to{background:rgba(56,168,101,.45)}}
 #table.picking .seat.can .pick{display:grid;place-items:center}
 #table.picking .seat:not(.can){opacity:.55}
-/* the middle strip: deck, discard and the narrator / coach */
+/* the middle strip: deck, discard and one message line */
 #mid{display:flex;gap:10px;align-items:center;min-height:0}
 .pile{position:relative;flex:none;--cw:46px;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:7px}
 .pile small{position:absolute;left:50%;bottom:-6px;translate:-50% 0;z-index:3;font:12px Silkscreen,monospace;background:var(--edge);padding:1px 5px 2px;border-radius:5px;white-space:nowrap}
@@ -151,22 +122,8 @@ footer .go:not(:disabled){animation:ready 1.1s ease-in-out infinite}
 @keyframes riffle{25%{transform:translateX(-14px) rotate(-10deg)}75%{transform:translateX(14px) rotate(10deg)}}
 #disc{border:2px dashed rgba(255,255,255,.18)}
 #deck.empty::after,#disc.empty::after{content:attr(data-empty);position:absolute;inset:0;display:grid;border-radius:7px;place-items:center;text-align:center;white-space:pre;font:8px/1.25 Silkscreen,monospace;color:rgba(255,255,255,.38);transform:none;background:none;box-shadow:none;letter-spacing:0}
-#msg{flex:1;min-height:58px;background:rgba(18,14,38,.78);border-radius:10px;padding:5px 10px 6px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.06);font-size:21px;line-height:1.05;display:flex;flex-direction:column;justify-content:center}
-#coach{color:#cfc6ff;font-size:18px;margin-top:3px;cursor:pointer}
-#coach .cl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
-#coach .rk{display:inline-flex;align-items:center;gap:5px}
-#coach .rk .num{color:hsl(var(--h),85%,62%)}
-#coach .meter{display:inline-block;width:70px;height:9px;border-radius:5px;background:rgba(0,0,0,.45);box-shadow:inset 0 1px 0 rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.1);overflow:hidden}
-#coach .meter i{display:block;height:100%;background:hsl(var(--h),80%,52%);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25);animation:meterin .45s cubic-bezier(.3,1.4,.5,1) both}
-@keyframes meterin{from{width:0}}
-#coach .why-t{display:none;font:11px Silkscreen,monospace;color:var(--gold);opacity:.8}
-#coach .why{margin-top:2px}
-#coach .lifechip{font:11px Silkscreen,monospace;color:#fff;background:#ff5c8a;padding:2px 6px 3px;border-radius:5px;box-shadow:0 2px 0 rgba(0,0,0,.4)}
-#coach[hidden]{display:none}
+#msg{flex:1;min-height:48px;background:rgba(18,14,38,.78);border-radius:10px;padding:5px 10px 6px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.06);font-size:21px;line-height:1.05;display:flex;flex-direction:column;justify-content:center}
 #say .kb{color:#9d93c9;font-size:.85em;white-space:nowrap}
-#coach .adv{display:inline-block;padding:0 7px 2px;border-radius:5px;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.4)}
-#coach .adv.hit{background:var(--green)}#coach .adv.stay{background:var(--orange)}
-#coach .num{color:var(--gold)}
 #meSeat{min-height:0}
 #meSeat .nm{font-size:26px}
 /* ---------- tips and pops (pop from the siblings) ---------- */
@@ -199,6 +156,7 @@ h1 span.seven{color:var(--gold)}
 .sub{margin:0 0 14px;color:var(--gold);font-size:25px}
 .ptitle{font-size:34px;color:#fff;margin:4px 0 8px}
 .panel button{width:100%;margin-top:10px;font-size:27px;min-height:52px}
+.panel kbd{font:13px Silkscreen,monospace;opacity:.7;margin-left:6px;vertical-align:3px}
 .row{display:flex;gap:8px}
 .lbl{font-size:20px;color:#c4bde6;margin:12px 0 -4px;text-align:left}
 .seg button{font-size:23px;--c:#4b4f75}
@@ -223,11 +181,10 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
 .sum th{font:11px Silkscreen,monospace;color:#b6acdf;font-weight:400;padding:2px 3px 6px}
 .sum td{padding:6px 3px;text-align:center;border-top:2px solid rgba(255,255,255,.07)}
 .sum td:first-child,.sum th:first-child{text-align:left}
+.sum td:first-child{white-space:nowrap}
 .sum .rt{color:#7cf0a5}.sum .bz{color:#ff8f8c}.sum .tt{font-size:26px;min-width:64px}
 .sum tr.lead .tt{color:var(--gold)}
 .sum tr.me td:first-child{color:#9fd6ff}
-.bar{height:6px;border-radius:3px;background:rgba(0,0,0,.35);margin-top:3px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
 .log{max-height:160px;overflow:auto;text-align:left;font-size:18px;color:#d7d0f5;background:rgba(0,0,0,.25);border-radius:8px;padding:6px 10px;margin:8px 0 0;line-height:1.15}
 .log[hidden]{display:none}
 /* how to play */
@@ -244,40 +201,32 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
 .nums{display:flex;flex-wrap:wrap;gap:4px;--cw:36px}
 /* Phones upright: bots stacked as rows beside their info. */
 @media (max-aspect-ratio:4/5){
-  #table{grid-template-rows:minmax(0,1.3fr) auto minmax(0,1fr)}
+  #table{grid-template-rows:minmax(0,1.15fr) auto minmax(0,1fr)}
   #bots{flex-direction:column;gap:9px}
   #bots .seat{flex-direction:row;align-items:stretch;gap:8px;padding:5px 8px 6px}
-  #bots .info{flex:0 0 108px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;flex-wrap:nowrap}
-  #bots .nm{flex:none;padding-right:0;font-size:21px;max-width:100%}
-  #bots .pips{margin-left:0}
-  #bots .nm small{display:none}
-  #msg{font-size:19px}#coach{font-size:16px}
-  #coach .cl{gap:2px 7px}#coach .meter{width:48px}
-  #coach:not(.open) .why{display:none}#coach .why-t{display:inline}#coach.open .why-t{display:none}
-  #bots .bubble{left:auto;right:6px;top:4px;transform:translate(0,-100%) scale(.6)}
-  #bots .bubble.on{transform:translate(0,-60%) scale(1)}
-  #bots .bubble::after{left:auto;right:18px}
-  #bots .pick .cp{left:auto;right:8px;top:auto;bottom:7px;translate:0 0}
+  #bots .info{flex:0 0 96px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
+  #bots .nm{flex:none;font-size:21px;max-width:100%}
+  #msg{font-size:19px}
 }
 /* Phone held sideways (siblings): the score boxes and buttons move into columns beside the table. */
 @media (min-aspect-ratio:5/3) and (max-height:540px){
-  #app{display:grid;grid-template-columns:var(--side) minmax(0,1fr) var(--side);column-gap:4px;--side:clamp(84px,12vw,124px)}
+  #app{display:grid;grid-template-columns:var(--side) minmax(0,1fr) var(--side);column-gap:4px;--side:clamp(90px,12vw,124px)}
   header{flex-direction:column;padding:8px 0 12px 8px}
   header .box{display:flex;flex-direction:column;justify-content:center;padding:2px 4px 4px}
   header .box b{font-size:25px}
+  header .box small{white-space:normal;line-height:1;margin-bottom:3px}
   #table{grid-template-rows:minmax(0,1fr) auto minmax(0,1.15fr);gap:5px;padding:12px 2px 6px}
   .seat{padding:4px 7px 5px;gap:1px}
   .nm{font-size:20px}.tot b{font-size:24px}.tot .rp{font-size:19px}
   #meSeat{flex-direction:row;gap:10px}
-  #meSeat .info{flex:0 0 120px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;flex-wrap:nowrap}
-  #meSeat .nm{flex:none;padding-right:0}
-  #meSeat .pips{margin-left:0}
+  #meSeat .info{flex:0 0 110px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
+  #meSeat .nm{flex:none}
   #mid{gap:8px}.pile{--cw:34px}
-  #msg{min-height:44px;font-size:18px;padding:3px 8px 4px}#coach{font-size:16px}
-  #coach:not(.open) .why{display:none}#coach .why-t{display:inline}#coach.open .why-t{display:none}
+  #msg{min-height:44px;font-size:18px;padding:3px 8px 4px}
   footer{flex-direction:column;gap:9px;padding:8px 8px 13px 0}
   footer button{padding:0 4px;line-height:1}
   footer #hitBtn,footer #stayBtn{font-size:26px}
+  footer #optBtn{font-size:20px}
   footer kbd{display:none}
   .ov{padding:8px}
   .panel{padding:14px 16px 14px;width:min(480px,100%)}
@@ -294,9 +243,7 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
 <div id="app">
   <header>
     <div class="box" id="totB"><small>Your total</small><b id="tot">0</b></div>
-    <div class="box" id="rndB"><small>This round</small><b id="rnd">0</b></div>
-    <div class="box" id="roundB"><small>Round</small><b id="roundN">1</b></div>
-    <div class="box" id="leadB"><small>Leader · 200</small><b id="lead">-</b></div>
+    <div class="box" id="leadB"><small>Leader · goal 200</small><b id="lead">-</b></div>
   </header>
   <main id="table">
     <div id="tip"></div>
@@ -304,14 +251,13 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
     <div id="mid">
       <div class="pile" id="deck" title="Deck"><small id="deckN">0</small></div>
       <div class="pile" id="disc" title="Discard pile"><small id="discN">0</small></div>
-      <div id="msg"><div id="say">Welcome to Blip 7.</div><div id="coach" hidden></div></div>
+      <div id="msg"><div id="say">Welcome to Blip 7.</div></div>
     </div>
     <div class="seat me" id="meSeat"></div>
   </main>
   <footer>
     <button id="hitBtn" class="go" style="--c:var(--green)" disabled>Hit<kbd>H</kbd></button>
     <button id="stayBtn" class="go" style="--c:var(--orange)" disabled>Stay<kbd>S</kbd></button>
-    <button id="recapBtn" style="--c:var(--blue)">Recap</button>
     <button id="optBtn" style="--c:var(--red)">Options</button>
   </footer>
 </div>
@@ -375,16 +321,15 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
     <label class="vol"><span>Sounds</span><input type="range" id="sfxVol" min="0" max="100" step="5" style="--c:var(--blue)"><output id="sfxVal"></output></label>
     <p class="lbl">Bot speed</p>
     <div class="row seg"><button id="spdN" data-s="normal">Normal</button><button id="spdF" data-s="fast">Fast</button></div>
-    <p class="lbl">Coach on your turn</p>
-    <div class="row seg"><button id="coachOn" data-c="1">On</button><button id="coachOff" data-c="0">Off</button></div>
     <div class="row">
+      <button id="optRecap" style="--c:var(--blue)">Last round<kbd>R</kbd></button>
       <button id="optHelp" style="--c:var(--orange)">How to play</button>
-      <button id="resetTips" style="--c:#4b4f75">Reset tips</button>
     </div>
     <div class="row">
+      <button id="resetTips" style="--c:#4b4f75">Reset tips</button>
       <button id="fsBtn" style="--c:var(--green)" hidden>Full screen</button>
-      <button id="optInstall" style="--c:var(--blue)" hidden>Install app</button>
     </div>
+    <button id="optInstall" style="--c:var(--blue)" hidden>Install app</button>
     <p class="hint" id="optInstallHint" hidden></p>
     <div class="row">
       <button id="optNew" style="--c:#4b4f75">New game</button>
@@ -413,10 +358,10 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 let RND=window.BLIP7_SEED!=null?B.seeded(+window.BLIP7_SEED):Math.random;
 
 // S: the real game state (saved). V: what the table shows while the events play out one by one.
-// held: action cards hovering over a seat, waiting for a target. tri: Triple counters.
-let S=null,V=null,busy=false,gen=0,instant=false,held={},tri={},log=[],last=null;
+// held: action cards hovering over a seat, waiting for a target.
+let S=null,V=null,busy=false,gen=0,instant=false,held={},log=[],last=null;
 // mv and sv: music and sound effect volume, 0 to 100.
-let prefs={mv:80,sv:80,bots:3,speed:'normal',coach:true},seen={};
+let prefs={mv:80,sv:80,bots:3,speed:'normal'},seen={};
 const BOTS=['careful','steady','bold'].map(style=>({style,name:B.BOTS[style].name,blurb:B.BOTS[style].blurb}));
 
 /* ---------- title letters (siblings) ---------- */
@@ -475,7 +420,7 @@ function handCards(p){const h=p.hand;return[...h.nums.slice().sort((a,b)=>numOf(
 const cardsHeld=p=>p.hand.nums.length+p.hand.mods.length+(p.hand.life?1:0);
 const livePts=(st,i)=>pl(st,i).status==='busted'?0:B.roundScore(st,i).total;
 const roundNo=st=>Math.max(1,st.round||0);
-const STATUS={in:'In',stayed:'Stayed',halted:'Halted',busted:'Busted',blip7:'Blip 7!'};
+const STATUS={stayed:'Stayed',halted:'Halted',busted:'Busted',blip7:'Blip 7!'};
 const pendingOf=st=>(st&&st.pending)||{type:'none'};
 
 /* ---------- saving (siblings) ---------- */
@@ -523,11 +468,10 @@ function cleanLast(l,n){
   return {round:isInt(l.round,0,1e6)?l.round:0,scores,totals:l.totals.slice(),log:l.log.slice(-200)};
 }
 function cleanPrefs(o){
-  const q={mv:80,sv:80,bots:3,speed:'normal',coach:true};if(!isObj(o))return q;
+  const q={mv:80,sv:80,bots:3,speed:'normal'};if(!isObj(o))return q;
   for(const k of['mv','sv'])if(isNum(o[k])&&o[k]>=0&&o[k]<=100)q[k]=o[k];
   if(o.bots===2||o.bots===3)q.bots=o.bots;
   if(o.speed==='normal'||o.speed==='fast')q.speed=o.speed;
-  if(typeof o.coach==='boolean')q.coach=o.coach;
   return q;
 }
 function load(){
@@ -548,12 +492,12 @@ function buildSeats(){
     if(i!==me){el.className='seat bot';$('bots').appendChild(el)}
     const p=S.players[i],bot=BOTS.find(x=>x.style===p.style);
     el.dataset.p=i;el.title=bot&&i!==me?`${bot.name}: ${bot.blurb}`:'';
-    el.innerHTML=`<div class="info"><div class="nm"><i class="dealer" hidden title="Dealer">D</i><span class="who">${i===me?'You':esc(p.name)}</span>${i===me?'':`<small>${esc(p.style||'')}</small>`}</div>
-      <div class="tot"><b>0</b><span class="rp"></span></div><div class="pips">${'<i></i>'.repeat(7)}</div></div>
-      <div class="hand"></div><em class="badge"></em><em class="tri" hidden></em><div class="frost"></div><div class="flash"></div>
-      <div class="bubble"></div><button class="pick" data-p="${i}" aria-label="Give the card to ${i===me?'yourself':esc(p.name)}"><b>${i+1} · ${i===me?'You':esc(p.name)}<span class="pp"></span></b><em class="cp">Coach pick</em></button>`;
+    el.innerHTML=`<div class="info"><div class="nm"><span class="who">${i===me?'You':esc(p.name)}</span><i class="dealer" hidden title="Dealer">D</i></div>
+      <div class="tot"><b>0</b><span class="rp"></span></div></div>
+      <div class="hand"></div><em class="badge" hidden></em><div class="flash"></div>
+      <button class="pick" data-p="${i}" aria-label="Give the card to ${i===me?'yourself':esc(p.name)}"><b>${i+1} · ${i===me?'You':esc(p.name)}<span class="pp"></span></b></button>`;
     el.cards=new Map();seatEls[i]=el;
-    // the middle strip grows and shrinks with the coach line: keep each fan fitted to its hand
+    // keep each fan fitted to its hand when the screen changes
     new ResizeObserver(()=>{if(V&&seatEls[i]===el)layHand(i,pl(V,i))}).observe(el.querySelector('.hand'));
   }
 }
@@ -565,7 +509,7 @@ function layHand(i,p){
   const nums=p.hand.nums.slice().sort((a,b)=>numOf(a)-numOf(b));
   const ext=[...p.hand.mods.slice().sort(),...(p.hand.life?[p.hand.life]:[]),...hl],ids=[...nums,...ext];
   const W=hand.clientWidth,H=hand.clientHeight;
-  const cw=Math.max(18,Math.min((H-4)/1.4,i===me?110:88,W/2.2));
+  const cw=Math.max(18,Math.min((H-4)/1.4,i===me?110:62,W/2.2));
   const n=ids.length,gap=nums.length&&ext.length?Math.min(cw*.32,W*.05):0;
   const room=n>1?(W-cw-gap)/(n-1):0;
   const step=Math.min(cw*1.06,room);
@@ -574,28 +518,14 @@ function layHand(i,p){
   const keep=new Set(ids);
   for(const[id,e]of el.cards)if(!keep.has(id)){e.remove();el.cards.delete(id)}
   const dupVal=p.status==='busted'?dupOf(p):-1;
-  // On your turn each number you hold shows how many cards left in the deck would bust you with it.
-  const risk=i===me&&prefs.coach&&myTurn()&&p.status==='in'&&!p.hand.life?poolCount():null;
   ids.forEach((id,k)=>{
     let e=el.cards.get(id);
     if(!e){e=cardEl(id);el.cards.set(id,e);hand.appendChild(e)}
     e.style.left=(x0+k*step+(k>=nums.length?gap:0))+'px';e.style.top=Math.max(0,(H-cw*1.4)/2)+'px';e.style.zIndex=k+1;
     e.classList.toggle('held',hl.includes(id));e.style.setProperty('--k',k);
     e.classList.toggle('dup',kindOf(id)==='num'&&numOf(id)===dupVal);
-    const r=risk&&kindOf(id)==='num'?risk[numOf(id)]||0:null;
-    if(r!=null){e.dataset.risk=r;e.title=r?`${r} more ${numOf(id)}${r>1?'s':''} in the deck would bust you`:`No ${numOf(id)}s left in the deck: safe`}
-    else if(e.dataset.risk!=null){delete e.dataset.risk;e.title=''}
   });
 }
-// How many of each number are left in the pool the next card comes from (the deck, or the discard
-// pile it is reshuffled from): the same count the coach and the bots use, never the order.
-function poolCount(){
-  const pool=S.deck.length?S.deck:S.discard,c={};
-  for(const id of pool)if(kindOf(id)==='num'){const v=numOf(id);c[v]=(c[v]||0)+1}
-  return c;
-}
-// The coach line can change the middle strip height within one task, which a ResizeObserver never sees.
-const fitHands=()=>{if(V)for(let i=0;i<nPl();i++)if(seatEls[i])layHand(i,pl(V,i))};
 function dupOf(p){const c={};for(const id of p.hand.nums){const n=numOf(id);if(c[n])return n;c[n]=1}return -1}
 function renderSeat(i){
   const p=pl(V,i),el=seatEls[i];if(!el)return;
@@ -603,14 +533,9 @@ function renderSeat(i){
   el.querySelector('.dealer').hidden=V.dealer!==i||!V.round;
   const tb=el.querySelector('.tot b');if(tb.textContent!==String(p.total)){tb.textContent=p.total;if(!instant)bump(tb)}
   el.querySelector('.rp').textContent=cardsHeld(p)||p.status!=='in'?'+'+livePts(V,i):'';
-  // the 7 pips light in the colours of the different numbers held, lowest first
-  const vals=[...new Set(p.hand.nums.map(numOf))].sort((a,b)=>a-b),u=vals.length;
-  el.querySelectorAll('.pips i').forEach((e,k)=>{const on=k<u;e.style.setProperty('--pc',on?NUMC[vals[k]]:'');e.textContent=on?vals[k]:'';
-    if(on&&!e.classList.contains('on')){e.classList.add('on');if(!instant){e.classList.add('pop');setTimeout(()=>e.classList.remove('pop'),400)}}else if(!on)e.classList.remove('on')});
-  el.querySelector('.pips').title=`${u} of 7 different numbers`;
-  const b=el.querySelector('.badge'),bt=STATUS[p.status]||p.status;
-  if(b.textContent!==bt){b.textContent=bt;b.className='badge s-'+p.status;if(p.status!=='in'&&!instant){void b.offsetWidth;b.classList.add('stamp')}}
-  const t=el.querySelector('.tri');t.hidden=tri[i]==null;if(tri[i]!=null)t.textContent=`Triple ${'●'.repeat(tri[i])}${'○'.repeat(3-tri[i])}`;
+  // a sticker only once the player is out of the round
+  const b=el.querySelector('.badge'),bt=p.status==='in'?'':STATUS[p.status]||p.status;
+  b.hidden=!bt;if(b.textContent!==bt){b.textContent=bt;b.className='badge s-'+p.status;if(bt&&!instant){void b.offsetWidth;b.classList.add('stamp')}}
   layHand(i,p);
 }
 let curTurn=-1;
@@ -634,32 +559,21 @@ function renderPiles(){
 const shown={};
 function hud(){
   const set=(id,v,box)=>{v=String(v);if($(id).textContent!==v){$(id).textContent=v;if(shown[id]!=null&&!instant)bump($(box));shown[id]=v}};
-  set('tot',pl(V,me).total,'totB');set('rnd',livePts(V,me),'rndB');set('roundN',roundNo(V),'roundB');
+  set('tot',pl(V,me).total,'totB');
   let li=0;V.players.forEach((p,i)=>{if(p.total>V.players[li].total)li=i});
   set('lead',V.players[li].total?`${nameOf(li)} ${V.players[li].total}`:'-','leadB');
 }
 function bump(e){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
 
-/* ---------- buttons and the coach ---------- */
+/* ---------- buttons ---------- */
 const myTurn=()=>{if(busy||!S)return false;const P=pendingOf(S);return P.type==='turn'&&P.player===me};
 function buttons(){
   const mt=myTurn(),can=mt&&pendingOf(S).canStay!==false;
   $('hitBtn').disabled=!mt;
   $('stayBtn').disabled=!can;
   $('stayBtn').title=mt&&!can?'You must hit while you hold no cards':'';
-  $('recapBtn').disabled=!last;
 }
 function say(t){$('say').innerHTML=t}
-function coach(){
-  const c=$('coach');
-  if(!prefs.coach||!myTurn()){c.hidden=true;return}
-  const h=B.hint(S,me);if(!h){c.hidden=true;return}
-  const pct=Math.round(h.bustChance*100),hue=Math.round(130*Math.max(0,1-pct/45));
-  // line 1: advice, the risk meter, bank and gain; line 2: why (folded away on small screens, tap to open)
-  c.innerHTML=`<div class="cl"><span class="adv ${h.advice}">Coach: ${h.advice==='hit'?'Hit':'Stay'}</span><span class="rk" style="--h:${hue}">bust <span class="num">${pct}%</span><span class="meter"><i style="width:${Math.max(pct,2)}%"></i></span></span><span class="bk">bank <span class="num">${h.bank}</span></span><span class="bk">safe hit <span class="num">+${Math.round(h.expected)}</span></span>${pl(S,me).hand.life?'<span class="lifechip">♥ Extra Life: safe</span>':''}<span class="why-t">why?</span></div><div class="why">${h.reason}</div>`;
-  c.hidden=false;
-}
-$('coach').addEventListener('click',()=>{$('coach').classList.toggle('open');fitHands()});
 
 /* ---------- tips: the first time each card or event shows up ---------- */
 const TIPS={
@@ -677,7 +591,6 @@ const TIPS={
   reshuffle:['back','Reshuffle','The deck ran out, so the discard pile was shuffled into a new deck.'],
   round:['p10','Round over','Points are added to totals. First past 200 wins the game.'],
   must:['back','First card','With no cards you must hit. Once you hold any card you may stay.'],
-  risk:['n9a','Bust odds','The red tag on each of your numbers counts the cards left in the deck that would bust you. The bigger the tags, the riskier a hit.'],
 };
 let tipQ=[],tipOn=false,tipT=0;
 // card: the card that triggered the tip, shown in place of the tip's sample card
@@ -733,11 +646,6 @@ function streamBacks(from,to,n){
 function popAt(el,text,bg,cls){if(instant||!el)return;const c=centre(el),d=document.createElement('div');d.className='pop'+(cls?' '+cls:'');d.textContent=text;if(bg)d.style.background=bg;d.style.left=c.x+'px';d.style.top=c.y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),cls?2400:1150)}
 function banner(text,color){if(instant)return;const b=$('banner');b.innerHTML=[...text].map((ch,i)=>`<span style="animation-delay:${i*.08}s;color:${color||'#fff'}">${ch===' '?'\u00a0':ch}</span>`).join('');b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
 const seatCard=(i,id)=>seatEls[i]&&seatEls[i].cards.get(id);
-function bubble(i,html,ms){
-  const b=seatEls[i]&&seatEls[i].querySelector('.bubble');if(!b)return;
-  if(!html||instant){b.classList.remove('on');return}
-  b.innerHTML=html;b.classList.add('on');clearTimeout(b._t);if(ms)b._t=setTimeout(()=>b.classList.remove('on'),ms);
-}
 function shakeSeat(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),460)}
 
 /* ---------- particles: confetti, hearts, frost and sparks on one canvas ---------- */
@@ -774,14 +682,13 @@ const EV={
     let moved=0,lastId;
     for(let i=0;i<nPl();i++){const p=pl(V,i);for(const id of handCards(p)){flyOut(seatCard(i,id),$('disc'));moved++;lastId=id}p.hand={nums:[],mods:[],life:null};p.status='in'}
     if(lastId)toDisc(lastId,moved);
-    held={};tri={};V.dealer=e.dealer;V.round=e.round;
+    held={};V.dealer=e.dealer;V.round=e.round;
     log=[];addLog(`Round ${e.round}: ${e.dealer===me?'you deal':nameOf(e.dealer)+' deals'}.`);
     curTurn=-1;render();sfx.deal();say(`Round ${e.round}. ${e.dealer===me?'You deal':nameOf(e.dealer)+' deals'}: one card each, starting on the dealer's left.`);
     await wait(500);
   },
   async draw(e){
     const p=pl(V,e.player),k=kindOf(e.card);curTurn=e.player;
-    if(e.triple&&tri[e.player]!=null){tri[e.player]++;renderSeat(e.player)}
     if(isAct(e.card))return; // actionDrawn follows
     if(k==='num')p.hand.nums.push(e.card);else p.hand.mods.push(e.card);
     V._deck=Math.max(0,(V._deck??deckCount(V))-1);
@@ -823,13 +730,12 @@ const EV={
     tip('halt');await wait(800);
   },
   async tripleStart(e){
-    tri[e.player]=0;render();sfx.triple();
+    render();sfx.triple();
     say(`${nameOf(e.player)} must take ${b('3 cards','var(--orange)')}!`);
     addLog(`${nameOf(e.player)} ${verb(e.player,'take')} a Triple.`);
     tip('triple');await wait(560);
   },
   async tripleEnd(e){
-    delete tri[e.player];
     // actions drawn during the Triple are lost if the drawer busted
     if(pl(V,e.player).status!=='in'&&held[e.player]){for(const id of held[e.player])toDisc(id);delete held[e.player]}
     render();await wait(160);
@@ -904,7 +810,7 @@ async function doAct(action){
   let r;
   try{r=B.act(S,action)}catch(err){sfx.no();return false}
   const tok=++gen;busy=true;clearTimeout(botT);
-  V=clone(S);S=r.state;save();buttons();$('coach').hidden=true;fitHands();
+  V=clone(S);S=r.state;save();buttons();
   $('table').classList.remove('picking');
   await playEvents(r.events,tok);
   if(tok!==gen)return true;
@@ -913,7 +819,7 @@ async function doAct(action){
 }
 // After the events (or a fast forward) the table shows the real state again.
 function settle(){
-  V=clone(S);held={};tri={};
+  V=clone(S);held={};
   const P=pendingOf(S);if(P.type==='target')held[P.player]=[P.card];
 }
 let botT=0;
@@ -926,8 +832,7 @@ function next(){
   if(P.type==='turn'||P.type==='target'){
     if(P.player===me)return P.type==='turn'?myTurnStart():pickStart(P);
     const a=B.botAction(S,RND),d=(P.type==='turn'?1100:1000)*spd();
-    say(`${nameOf(P.player)} is thinking…`);
-    bubble(P.player,thinkLine(P,a),Math.max(900,d+600));sfx.think();
+    say(`${nameOf(P.player)} is thinking…`);sfx.think();
     if(instant)doAct(a);else botT=setTimeout(()=>{if(tok===gen&&!busy)doAct(a)},d);
   }else if(P.type==='nextRound'&&!S.round){
     doAct({type:'nextRound'}); // a new game: deal the first round
@@ -935,35 +840,21 @@ function next(){
     if(instant)showSummary(false);else setTimeout(()=>{if(tok===gen&&$('title').hidden)showSummary(false)},350);
   }
 }
-const pick=a=>a[Math.random()*a.length|0];
-function thinkLine(P,a){
-  if(P.type==='target'){const k=kindOf(P.card),self=a.target===P.player,t=self?'me':nameOf(a.target);
-    return k==='halt'?(self?'Halt myself. I\'ll bank it.':`Halt for ${t}!`):k==='triple'?(self?'Triple for me!':`${t}, take three!`):`Extra Life for ${t}.`}
-  if(P.canStay===false)return 'No cards yet: I must hit.';
-  if(pl(S,P.player).hand.life&&a.type==='hit')return 'Extra Life in hand. Hit!';
-  const h=B.hint(S,P.player)||{bustChance:B.bustChance(S,P.player),bank:livePts(S,P.player)};
-  const pct=Math.round(h.bustChance*100);
-  return a.type==='hit'?pick([`${pct}% to bust - I'll hit`,`${pct}% risk. Hit me!`,`Only ${pct}% to bust. Hit.`]):pick([`${pct}% to bust - I'll stay`,`${pct}% is too risky. Banking ${h.bank}.`]);
-}
 function myTurnStart(){
   sfx.turn();
   const none=pendingOf(S).canStay===false;
   say(none?`${b('Your turn','var(--gold)')}: you have no cards, so you must Hit.`:`${b('Your turn','var(--gold)')}: Hit or Stay?`);
   if(none)tip('must');
-  coach();fitHands();
-  if(prefs.coach&&$('meSeat').querySelector('.card[data-risk]:not([data-risk="0"])'))tip('risk');
 }
 function pickStart(P){
   const opts=P.options||[];
-  const k=kindOf(P.card),a=B.botAction(S,()=>.5);
-  seatEls.forEach((e,i)=>{e.classList.toggle('can',opts.includes(i));e.classList.toggle('sug',!!prefs.coach&&opts.length>1&&a&&a.target===i);
+  const k=kindOf(P.card);
+  seatEls.forEach((e,i)=>{e.classList.toggle('can',opts.includes(i));
     const q=pl(S,i);e.querySelector('.pp').textContent=`${q.total}+${livePts(S,i)}`});
   $('table').classList.add('picking');sfx.turn();
-  const sug=a&&a.target!=null?`Coach picks ${b(a.target===me?'you':nameOf(a.target),'var(--gold)')}.`:'';
-  const why=k==='halt'?'Halt a rival to freeze their points, or yourself to bank safely.':k==='triple'?'Triple is risky: give it to a rival holding many numbers.':'Extra Life protects its holder from one bust.';
+  const why=k==='halt'?'That player stops now and banks.':k==='triple'?'That player takes the next 3 cards.':'It saves its holder from one bust.';
   say(`Who gets your ${b(NAMES[k],ACTC[k])}? ${why} <span class="kb">Tap a seat or press its number.</span>`);
-  const c=$('coach');if(prefs.coach&&sug){c.innerHTML=sug;c.hidden=false}else c.hidden=true;
-  tip('target',P.card);fitHands();
+  tip('target',P.card);
 }
 function choose(i){
   const P=pendingOf(S);if(busy||P.type!=='target'||P.player!==me||!(P.options||[]).includes(i))return;
@@ -979,14 +870,14 @@ function sumRows(tab,scores,totals){
     const bz=s.busted,from=tot-s.total;
     return `<tr class="${i===me?'me':''} ${tot===top&&tot>0?'lead':''}"><td>${nameOf(i)}${tot===top&&tot>0?' ★':''}</td>
       <td class="${bz?'bz':''}">${bz?'bust':s.numbers}</td><td>${!bz&&s.doubled?'x2':'-'}</td><td>${!bz&&s.mods?'+'+s.mods:'-'}</td><td>${!bz&&s.bonus?'+'+s.bonus:'-'}</td>
-      <td class="rt" data-n="${s.total}">0</td><td class="tt" data-n="${tot}" data-f="${from}"><span>${from}</span><div class="bar"><i style="width:${Math.min(100,from/2)}%"></i></div></td></tr>`}).join('');
+      <td class="rt" data-n="${s.total}">0</td><td class="tt" data-n="${tot}" data-f="${from}"><span>${from}</span></td></tr>`}).join('');
   countT.forEach(clearInterval);countT=[];
   // each round score counts up into the total, ticking as it goes
   const go=()=>tab.querySelectorAll('tr').forEach((tr,k)=>{if(!k)return;
-    const rt=tr.querySelector('.rt'),tt=tr.querySelector('.tt'),num=tt.querySelector('span'),bar=tt.querySelector('.bar i');
+    const rt=tr.querySelector('.rt'),tt=tr.querySelector('.tt'),num=tt.querySelector('span');
     const n=+rt.dataset.n,f=+tt.dataset.f,to=+tt.dataset.n;
-    if(instant||reduce||!n){rt.textContent=n;num.textContent=to;bar.style.width=Math.min(100,to/2)+'%';return}
-    let c=0;const steps=Math.min(n,24),t=setInterval(()=>{c++;const v=Math.round(n*c/steps);rt.textContent=v;num.textContent=f+v;bar.style.width=Math.min(100,(f+v)/2)+'%';if(c%3===0)sfx.tick();if(c>=steps)clearInterval(t)},40);countT.push(t)});
+    if(instant||reduce||!n){rt.textContent=n;num.textContent=to;return}
+    let c=0;const steps=Math.min(n,24),t=setInterval(()=>{c++;const v=Math.round(n*c/steps);rt.textContent=v;num.textContent=f+v;if(c%3===0)sfx.tick();if(c>=steps)clearInterval(t)},40);countT.push(t)});
   if(instant)go();else countT.push(setTimeout(go,250));
 }
 function showSummary(recap){
@@ -1023,7 +914,7 @@ function showOver(){
 function newGame(o={}){
   const bots=o.bots||prefs.bots,seed=o.seed??(RND()*2**31|0);
   if(o.seed!=null)RND=B.seeded(o.seed+1);
-  clearTimeout(botT);gen++;busy=false;held={};tri={};log=[];last=null;curTurn=-1;
+  clearTimeout(botT);gen++;busy=false;held={};log=[];last=null;curTurn=-1;
   const players=[{name:'You',bot:false},...BOTS.slice(0,bots).map(x=>({name:x.name,bot:true,style:x.style}))];
   S=B.newGame({players,seed,deck:o.deck,dealer:o.dealer}); // deck and dealer: test seams
   ['sumOv','overOv','askOv','title'].forEach(id=>$(id).hidden=true);
@@ -1035,7 +926,8 @@ function newGame(o={}){
 $('hitBtn').onclick=()=>{initAudio();if(myTurn()){sfx.press();doAct({type:'hit'})}};
 $('stayBtn').onclick=()=>{initAudio();if(myTurn()&&pendingOf(S).canStay){sfx.press();doAct({type:'stay'})}};
 $('table').addEventListener('click',e=>{const t=e.target.closest('.pick');if(t)choose(+t.dataset.p)});
-$('recapBtn').onclick=()=>{initAudio();sfx.ui();if(last)showSummary(true)};
+const recap=()=>{initAudio();sfx.ui();if(last)showSummary(true)};
+$('optRecap').onclick=()=>{$('optOv').hidden=true;recap()};
 $('sumBtn').onclick=()=>{sfx.ui();sumGo()};
 $('againBtn').onclick=()=>{initAudio();sfx.start();newGame()};
 $('overTitle').onclick=()=>{$('overOv').hidden=true;showTitle()};
@@ -1051,7 +943,7 @@ addEventListener('keydown',e=>{
   if(myTurn()&&(k==='h'||k===' ')){e.preventDefault();$('hitBtn').click()}
   else if(myTurn()&&(k==='s'||k==='enter')){e.preventDefault();$('stayBtn').click()}
   else if(P.type==='target'&&P.player===me&&/^[1-4]$/.test(k))choose(+k-1);
-  else if(k==='r'&&last)$('recapBtn').click();
+  else if(k==='r'&&last)recap();
   else if(k==='o')$('optBtn').click();
   else if(k==='?')openHelp();
 });
@@ -1088,7 +980,7 @@ function openHelp(){
   <h3>Number cards, 0 to 12</h3>
   <div class="nums">${[...Array(13).keys()].map(n=>cardEl(`n${n}a`).outerHTML).join('')}</div>
   <p>There are N copies of each N: twelve 12s, one 1, one 0. A number you already hold is a <b style="color:var(--red)">bust</b>: 0 points this round. Big numbers score more but bust more often.</p>
-  <p><b style="color:var(--gold)">Blip 7</b> (classic name: Flip 7): seven different numbers scores +15 and ends the round for everyone. The 7 pips on each seat count different numbers.</p>
+  <p><b style="color:var(--gold)">Blip 7</b> (classic name: Flip 7): seven different numbers scores +15 and ends the round for everyone.</p>
   <h3>Action cards: you pick who gets them</h3>
   <div class="gal">${fig('halt1','Halt','classic: Freeze')}${fig('triple1','Triple','classic: Flip Three')}${fig('life1','Extra Life','classic: Second Chance')}</div>
   <ul><li><b>Halt</b>: that player stops now and banks.</li><li><b>Triple</b>: that player takes the next 3 cards; a Halt or Triple drawn meanwhile waits until the 3 are done.</li><li><b>Extra Life</b>: cancels one bust; hold one at most, a spare goes to someone without one.</li>
@@ -1100,25 +992,24 @@ function openHelp(){
   <ul><li>${H}A tie at the top after 200 plays one more round.</li><li>${H}If the deck and discard pile are both empty, the round ends and everyone still in banks.</li><li>${H}A player halted before their deal card is skipped in the deal.</li></ul>
   <h3>Your rivals</h3>
   <p>${BOTS.map(x=>`<b>${x.name}</b> (${x.style}): ${x.blurb}`).join('<br>')}</p>
-  <h3>Help on the way</h3>
-  <p>The coach shows your bust chance and what a safe hit adds on average (Options turns it off). Tap <b>Recap</b> (R) to see what happened last round.</p>`;
+  <h3>Last round</h3>
+  <p>Options → <b>Last round</b> (or R) shows the last round's scores and what happened in it.</p>`;
   $('helpOv').hidden=false;$('helpOv').querySelector('.panel').scrollTop=0;$('helpDone').focus({preventScroll:true});
 }
 $('helpBtn').onclick=()=>{initAudio();sfx.ui();openHelp()};
 $('optHelp').onclick=()=>{sfx.ui();$('optOv').hidden=true;openHelp()};
 $('helpDone').onclick=()=>{sfx.ui();$('helpOv').hidden=true};
 
-/* ---------- options: volume, speed, coach, tips and full screen (siblings, extended) ---------- */
+/* ---------- options: volume, speed, last round, tips and full screen (siblings, extended) ---------- */
 const volText=v=>v?String(v):'Off';
 function showOpts(){
   for(const[k,id]of[['mv','mus'],['sv','sfx']]){const r=$(id+'Vol');r.value=prefs[k];r.style.setProperty('--p',prefs[k]+'%');$(id+'Val').textContent=volText(prefs[k])}
   $('spdN').classList.toggle('on',prefs.speed!=='fast');$('spdF').classList.toggle('on',prefs.speed==='fast');
-  $('coachOn').classList.toggle('on',!!prefs.coach);$('coachOff').classList.toggle('on',!prefs.coach);
+  $('optRecap').disabled=!last;
 }
 $('optBtn').onclick=()=>{initAudio();sfx.ui();showOpts();fsLabel();$('optOv').hidden=false;$('optDone').focus()};
 $('optDone').onclick=()=>{$('optOv').hidden=true;sfx.ui()};
 for(const id of['spdN','spdF'])$(id).onclick=()=>{prefs.speed=$(id).dataset.s;save();showOpts();sfx.ui()};
-for(const id of['coachOn','coachOff'])$(id).onclick=()=>{prefs.coach=$(id).dataset.c==='1';save();showOpts();coach();sfx.ui()};
 $('resetTips').onclick=()=>{seen={};save();sfx.ui();$('resetTips').textContent='Tips reset!';setTimeout(()=>$('resetTips').textContent='Reset tips',1400)};
 $('musVol').addEventListener('input',e=>{prefs.mv=+e.target.value;initAudio();setMusic();showOpts()});
 $('sfxVol').addEventListener('input',e=>{prefs.sv=+e.target.value;initAudio();setFx();showOpts()});
@@ -1356,7 +1247,7 @@ function fastForward(n=1e5,all=false){
     const r=B.act(S,B.botAction(S,RND));S=r.state;
     for(const e of r.events){if(e.type==='deal')log=[`Round ${e.round}: fast-forwarded.`];else if(e.type==='roundEnd')last={round:S.round,scores:e.scores,totals:e.totals,log:log.slice()}}
   }
-  ['sumOv','overOv'].forEach(id=>$(id).hidden=true);
+  ['sumOv','overOv'].forEach(id=>$(id).hidden=true);$('table').classList.remove('picking');
   settle();save();
   const P=pendingOf(S);
   if(P.type==='gameOver'){curTurn=-1;render();showOver()}else if(P.type==='nextRound'&&S.round){curTurn=-1;render();showSummary(false)}else next();

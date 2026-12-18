@@ -3,18 +3,17 @@
 // end, and resuming a saved game.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { serve } from './serve.mjs';
 import '../engine.js';
 
 const B = globalThis.Blip7;
-const URL = pathToFileURL(resolve('index.html')).href;
+let URL, site; // served over http: see serve.mjs
 const KEY = 'blip7-v1';
 let browser;
 
-before(async () => { browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }); });
-after(async () => { await browser.close(); });
+before(async () => { site = await serve(); URL = site.url; browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }); });
+after(async () => { await browser.close(); site.close(); });
 
 async function open({ width = 1280, height = 800, mobile = false, saved } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: 1 });
@@ -23,9 +22,10 @@ async function open({ width = 1280, height = 800, mobile = false, saved } = {}) 
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(() => { window.BLIP7_SEED = 3; });
-  // fast bots and no first-time tips, so the tests don't wait on them
-  await page.addInitScript(([k, v]) => { if (!sessionStorage.seeded) { localStorage.setItem(k, v); sessionStorage.seeded = 1; } },
-    [KEY, JSON.stringify(saved || { prefs: { speed: 'fast' }, seen: Object.fromEntries(['num', 'mod', 'x2', 'halt', 'triple', 'life', 'target', 'bust', 'lifeUsed', 'stay', 'blip7', 'reshuffle', 'round', 'must', 'risk'].map(k => [k, 1])) })]);
+  // fast bots and no first-time tips, so the tests don't wait on them; seeded only while no save exists,
+  // so a reload keeps what the test saved
+  await page.addInitScript(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); },
+    [KEY, JSON.stringify(saved || { prefs: { speed: 'fast' }, seen: Object.fromEntries(['num', 'mod', 'x2', 'halt', 'triple', 'life', 'target', 'bust', 'lifeUsed', 'stay', 'blip7', 'reshuffle', 'round', 'must'].map(k => [k, 1])) })]);
   await page.goto(URL);
   return { ctx, page, errors };
 }
@@ -37,7 +37,7 @@ const text = (page, sel) => page.locator(sel).textContent();
 // A deck with the given cards on top and the rest after, in the engine's own order.
 const deckWith = top => [...top, ...B.newDeck().filter(c => !top.includes(c))];
 
-test('New game deals one card each and hands you the first turn, with the coach', async () => {
+test('New game deals one card each and hands you the first turn, with no odds on the table', async () => {
   const { ctx, page, errors } = await open();
   assert.ok(await page.locator('#title').isVisible());
   assert.ok(await page.locator('#contBtn').isHidden(), 'nothing to continue yet');
@@ -50,8 +50,11 @@ test('New game deals one card each and hands you the first turn, with the coach'
   for (const p of s.players) assert.ok(p.hand.nums.length + p.hand.mods.length + (p.hand.life ? 1 : 0) <= 1 || p.status !== 'in');
   assert.equal(await page.locator('.seat').count(), 4);
   assert.ok(await page.locator('#hitBtn').isEnabled());
-  assert.ok(await page.locator('#coach').isVisible(), 'the coach speaks on your turn');
-  assert.match(await text(page, '#coach'), /Coach: (Hit|Stay).*bust \d+%/);
+  // like the real game: no coach, no odds, no percentages anywhere on the table
+  assert.equal(await page.locator('#coach, .pips, .bubble, .card[data-risk]').count(), 0);
+  assert.doesNotMatch(await page.locator('#app').innerText(), /%|coach|odds/i);
+  assert.ok(await page.locator('#meSeat .badge').isHidden(), 'no sticker while you are still in');
+  assert.equal(await page.locator('header .box').count(), 2, 'two score boxes, like the siblings');
   assert.match(await text(page, '#say'), /Your turn/);
   // every card in a hand is drawn face up with a label
   const cards = await page.locator('#meSeat .card').count();
@@ -144,9 +147,11 @@ test('the round summary breaks the scores down, Next round deals again, and Reca
   await page.click('#sumBtn');
   await page.waitForFunction(() => window.__blip.state().round === 2, null, { timeout: 5000 });
   await idle(page);
-  // Recap shows the last round again, with what happened in it
-  assert.ok(await page.locator('#recapBtn').isEnabled());
-  await page.click('#recapBtn');
+  // Options > Last round shows the last round again, with what happened in it
+  await page.click('#optBtn');
+  assert.ok(await page.locator('#optRecap').isEnabled());
+  await page.click('#optRecap');
+  assert.ok(await page.locator('#optOv').isHidden());
   assert.ok(await page.locator('#sumOv').isVisible());
   assert.match(await text(page, '#sumT'), /Last round: round 1/);
   assert.ok(await page.locator('#sumLog').isVisible());
@@ -262,12 +267,13 @@ test('keyboard only: Enter starts, H and S play, number keys pick, Enter deals t
   await ctx.close();
 });
 
-test('the target picker marks the coach pick and shows each seat\'s points', async () => {
+test('the target picker shows each seat\'s points and gives no advice', async () => {
   const { ctx, page, errors } = await open();
   await page.waitForFunction(() => !!window.__blip);
   await page.evaluate(d => window.__blip.newGame({ seed: 5, bots: 3, deck: d, dealer: 3 }), deckWith(['halt1', 'n5a', 'n6a', 'n7a', 'n8a']));
   await myMove(page, 'target');
-  assert.equal(await page.locator('#table.picking .seat.sug .cp').count(), 1, 'one seat carries the coach pick');
+  assert.equal(await page.locator('#table.picking .seat.can').count(), 4, 'every seat still in can take the Halt');
+  assert.equal(await page.locator('.cp, .seat.sug').count(), 0, 'no coach pick');
   assert.match(await text(page, '.seat[data-p="1"] .pick .pp'), /^0\+0$/, 'total + round points (nobody dealt yet)');
   assert.match(await text(page, '#say'), /press its number/);
   assert.deepEqual(errors, []);
@@ -279,7 +285,7 @@ function savedGame() {
   let s = B.newGame({ players: [{ name: 'You', bot: false }, { name: 'Mossy', bot: true, style: 'careful' }, { name: 'Juniper', bot: true, style: 'steady' }, { name: 'Rocket', bot: true, style: 'bold' }], seed: 11 });
   s = B.act(s, { type: 'nextRound' }).state;
   const last = { round: 1, scores: s.players.map((p, i) => ({ player: i, ...B.roundScore(s, i) })), totals: s.players.map(() => 0), log: ['Round 1.'] };
-  return { S: s, last, prefs: { speed: 'fast' }, seen: Object.fromEntries(['num', 'mod', 'x2', 'halt', 'triple', 'life', 'target', 'bust', 'lifeUsed', 'stay', 'blip7', 'reshuffle', 'round', 'must', 'risk'].map(k => [k, 1])) };
+  return { S: s, last, prefs: { speed: 'fast' }, seen: Object.fromEntries(['num', 'mod', 'x2', 'halt', 'triple', 'life', 'target', 'bust', 'lifeUsed', 'stay', 'blip7', 'reshuffle', 'round', 'must'].map(k => [k, 1])) };
 }
 const XSS = '<img src=x onerror=pwned()>';
 async function openTampered(saved) {

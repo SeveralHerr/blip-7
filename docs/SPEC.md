@@ -35,6 +35,25 @@ first-class feature.
 - Validation Loop: the game is one `index.html`, so polish lanes cannot have disjoint paths: one
   agent runs the 3 rounds in sequence.
 
+## Simplify pass (owner 2026-12-17: "Not a fan of the UI, please simplify"; details are orchestrator judgement)
+
+Target: as calm as Bolitaire/Bahjong. One place for each piece of information; the cards carry the game.
+- Header: two boxes, like the siblings: **Your total** and **Goal 200 / leader**. Drop "This round" and "Round".
+- Seats: name, total and this round's points on one line, a status sticker only when not in. Drop the style
+  subtitle, the 7-pip meter, per-card bust tags, bot thinking bubbles, the dealer chip text clutter
+  (keep a small chip). Bots' cards smaller; your hand is the hero.
+- Middle strip: deck, discard and ONE message line. No risk bar, no stats row.
+- **No coach, no odds anywhere** (owner: "Would a player actually know the bust percentages? Make it like
+  the real game."). The table shows only what a player at a real table sees: cards, piles, totals. Remove
+  the coach line, its Options toggle, the "Coach pick" tag in the target picker, and every bust %. Teaching
+  stays rules-only: first-time tips and How to play. Bots still decide from card counts internally (a
+  player could count cards too) but never show numbers. Engine `hint()` and its tests go.
+- Footer: Hit, Stay, Options. Recap moves into Options.
+- Keep: first-time tips (short, one at a time), How to play, round summary (plain table), animations,
+  sounds, keyboard. Juice stays on the cards (fly, flip, bust shake, Blip 7 confetti), not on chrome.
+- Sounds (owner, same day): synthesized SFX replaced by CC0 sounds from the sound MCP; music kept.
+  CC0 only: the repo is public and sounds are embedded, and purchased audio is never committed.
+
 ## Rules (the engine must implement exactly this)
 
 Deck, 94 cards:
