@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 before(() => execFileSync('node', ['scripts/build.mjs']));
@@ -42,4 +43,20 @@ test('the manifest and its icons are in place', () => {
     assert.equal(`${w}x${h}`, i.sizes, file);
   }
   assert.ok(existsSync('dist/icons/apple-touch-icon.png'));
+});
+
+test('a Content Security Policy allows exactly the page\'s own inline scripts', () => {
+  const html = readFileSync('dist/index.html', 'utf8');
+  const m = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+  assert.ok(m, 'CSP meta tag present');
+  assert.ok(html.indexOf(m[0]) < html.indexOf('<script'), 'CSP comes before any script');
+  const policy = Object.fromEntries(m[1].split(';').map(d => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
+  // The browser hashes the parsed text, where CRLF has become LF.
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x => x[1].replace(/\r\n?/g, '\n'));
+  const want = scripts.map(s => `'sha256-${createHash('sha256').update(s, 'utf8').digest('base64')}'`);
+  assert.deepEqual([...policy['script-src']].sort(), [...want].sort(), 'every inline script hash, and nothing else');
+  assert.ok(!policy['script-src'].includes("'unsafe-inline'") && !policy['script-src'].includes("'unsafe-eval'"));
+  assert.deepEqual(policy['object-src'], ["'none'"]);
+  assert.deepEqual(policy['base-uri'], ["'none'"]);
+  assert.deepEqual(policy['default-src'], ["'self'"]);
 });

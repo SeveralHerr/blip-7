@@ -3,6 +3,10 @@ const CACHE = 'blip7-__VERSION__';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 const FONTS = /^fonts\.(googleapis|gstatic)\.com$/;
+const SCOPE = new URL(self.registration.scope).pathname;
+// Only the game's own files go in the cache, never other pages under the same origin.
+const CORE_PATHS = new Set(CORE.map(p => new URL(p, self.registration.scope).pathname));
+const isGamePage = url => url.pathname === SCOPE || url.pathname === SCOPE + 'index.html';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -19,21 +23,29 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // The page: network first so updates arrive, cache when offline.
+  // The page: network first so updates arrive, cache when offline. Only a good copy of the game
+  // itself replaces the cached page, so a 404 elsewhere on the site never becomes the offline game.
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req)
-      .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); return res; })
+      .then(res => {
+        if (res.ok && url.origin === location.origin && isGamePage(url)) {
+          const copy = res.clone(); caches.open(CACHE).then(c => c.put('index.html', copy));
+        }
+        return res;
+      })
       .catch(() => caches.match('index.html')));
     return;
   }
 
   // Icons, manifest and fonts: cache first, refreshed in the background.
-  if (url.origin === location.origin || FONTS.test(url.hostname)) {
+  const own = url.origin === location.origin && CORE_PATHS.has(url.pathname);
+  const font = FONTS.test(url.hostname);
+  if (own || font) {
     e.respondWith(caches.match(req).then(hit => {
       const net = fetch(req).then(res => {
-        if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+        if (res.ok || (font && res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
         return res;
-      }).catch(() => hit);
+      }).catch(() => hit || Response.error());
       return hit || net;
     }));
   }
