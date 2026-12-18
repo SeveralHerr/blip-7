@@ -151,7 +151,8 @@ test('Extra Life: kept when you have none, spent with the duplicate instead of b
   assert.equal(state.players[0].status, 'in');
   assert.equal(state.players[0].hand.life, null);
   assert.deepEqual(state.players[0].hand.nums, ['n5a']);
-  assert.deepEqual(state.table, ['life1', 'n5b']);
+  assert.deepEqual(state.discard.slice(-2), ['life1', 'n5b'], 'discarded at once, not left on the table');
+  assert.deepEqual(state.table, []);
 });
 
 test('a second Extra Life goes to an active player without one', () => {
@@ -169,7 +170,7 @@ test('a second Extra Life with nobody to take it is discarded', () => {
   const two = PLAYERS.slice(0, 2);
   const { state, events } = play(rig(['life1', 'life2', 'life3'], { players: two }).state, HIT);
   assert.deepEqual(events.at(-1), { type: 'lifeDiscarded', card: 'life3' });
-  assert.ok(state.table.includes('life3'));
+  assert.deepEqual(state.discard.slice(-1), ['life3']);
 });
 
 test('a second Extra Life with several takers asks who gets it', () => {
@@ -435,4 +436,37 @@ test('the coach pushes when a rival is about to pass 200', () => {
   const h = B.hint(state, 0);
   assert.equal(h.advice, 'hit');
   assert.match(h.reason, /rival is about to pass 200, so staying cannot win\.$/);
+});
+
+test('a Halt set aside during a Triple is dropped when its drawer busts in a later Triple', () => {
+  let { state } = play(rig(['n2a', 'n3a', 'n5a', 'triple1', 'triple2', 'halt1', 'n4a', 'n2b', 'n9a']).state, HIT, to(0));
+  assert.deepEqual(B.pending(state), { type: 'target', player: 0, card: 'triple2', options: [0, 1, 2] });
+  const { state: s, events } = play(state, to(0));
+  assert.ok(events.some(e => e.type === 'bust' && e.player === 0 && e.card === 'n2b'));
+  assert.ok(!events.some(e => e.card === 'halt1'), 'no prompt or give for the Halt');
+  assert.ok(s.table.includes('halt1'));
+  assert.deepEqual(B.pending(s), { type: 'turn', player: 1, canStay: true });
+  assert.equal(allCards(s).length, 94);
+});
+
+test('a used Extra Life and its duplicate can come back in a mid-round reshuffle', () => {
+  let { state } = play(rig(['life1', 'n3a', 'n4a', 'n5a', 'n5b']).state, HIT, STAY, STAY, HIT);
+  assert.deepEqual(state.discard, ['life1', 'n5b']);
+  state.table.push(...state.deck); state.deck = []; // park the deck so only the discard can come back
+  const { state: s, events } = play(state, HIT);
+  assert.deepEqual(events[0], { type: 'reshuffle', count: 2 });
+  assert.ok(['life1', 'n5b'].includes(events[1].card));
+});
+
+test('the coach says stay with an Extra Life when staying wins', () => {
+  let { state } = rig(['life1', 'n3a', 'n4a', 'n9a']);
+  give(state, 0, ['n12a', 'n11a']);
+  state.players[0].total = 180; // 180 + 23 = 203, ahead of everyone
+  let h = B.hint(state, 0);
+  assert.equal(h.advice, 'stay');
+  assert.match(h.reason, /^Your Extra Life .* past 200, in the lead\.$/);
+  state.players[0].total = 10;
+  h = B.hint(state, 0);
+  assert.equal(h.advice, 'hit');
+  assert.match(h.reason, /^Your Extra Life cancels a duplicate/);
 });

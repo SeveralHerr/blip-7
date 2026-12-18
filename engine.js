@@ -4,9 +4,10 @@
 // build inlines it, the tests import it.
 //
 // State is plain JSON (saved to localStorage as-is) and `act` never changes its input. The deck's
-// top card is deck[0]. Cards played this round that sit in no hand (spent actions, a used Extra Life
-// and the duplicate it cancelled) wait on `table` and join the discard pile when the next round
-// starts, so a mid-round reshuffle only brings back cards from earlier rounds.
+// top card is deck[0]. Spent Halt and Triple cards stay in front of the players on `table` and join
+// the discard pile when the next round starts. A used Extra Life, the duplicate it cancelled and an
+// Extra Life nobody can take are discarded at once (as the rulebook says), so a mid-round reshuffle
+// can bring them back.
 // Card conservation: deck + discard + table + every hand = 94 cards, always.
 (function (root) {
 'use strict';
@@ -92,6 +93,8 @@ function run(st, ev) {
     if (st.ended || !active(st).length) return endRound(st, ev);
     const task = st.stack[st.stack.length - 1];
     if (task.t === 'choose') {
+      // A Halt or Triple set aside during a Triple is dropped if its drawer has since busted.
+      if (kindOf(task.card) !== 'life' && st.players[task.player].status === 'busted') { st.stack.pop(); st.table.push(task.card); continue; }
       const options = targets(st, task.player, task.card);
       if (options.length > 1) { st.pending = { type: 'target', player: task.player, card: task.card, options }; return; }
       st.stack.pop(); resolve(st, ev, task.player, task.card, options[0]);
@@ -126,7 +129,7 @@ function targets(st, from, card) {
 }
 
 function resolve(st, ev, from, card, to) {
-  if (to === undefined) { st.table.push(card); ev.push({ type: 'lifeDiscarded', card }); return; }
+  if (to === undefined) { st.discard.push(card); ev.push({ type: 'lifeDiscarded', card }); return; }
   ev.push({ type: 'give', from, to, card });
   const k = kindOf(card);
   if (k === 'life') { st.players[to].hand.life = card; return; }
@@ -159,7 +162,7 @@ function drawFor(st, ev, p, ctx) {
     return;
   }
   if (numValues(pl).includes(c.value)) {
-    if (h.life) { ev.push({ type: 'lifeUsed', player: p, card: h.life, dup: card }); st.table.push(h.life, card); h.life = null; return; }
+    if (h.life) { ev.push({ type: 'lifeUsed', player: p, card: h.life, dup: card }); st.discard.push(h.life, card); h.life = null; return; }
     h.nums.push(card); pl.status = 'busted'; ev.push({ type: 'bust', player: p, card });
     return;
   }
@@ -252,11 +255,13 @@ function hint(st, i) {
   const pct = Math.round(chance * 100), more = Math.round(expected);
   const base = { bustChance: chance, expected, bank };
   if (!handCards(p.hand).length) return { ...base, advice: 'hit', reason: 'You hold no cards yet, so you must hit, and nothing can bust you.' };
-  if (p.hand.life) return { ...base, advice: 'hit', reason: `Your Extra Life cancels a duplicate, so a hit cannot bust you and adds ${more} points on average.` };
   const sevenNote = have.size === SEVEN - 1 ? ' (any new number is a Blip 7, +15)' : '';
-  const odds = `${bad} of ${pool.length} unseen cards match your numbers: ${pct}% to bust for ${more} more points on average${sevenNote}`;
+  const odds = p.hand.life
+    ? `Your Extra Life cancels a duplicate, so a hit cannot bust you and adds ${more} points on average`
+    : `${bad} of ${pool.length} unseen cards match your numbers: ${pct}% to bust for ${more} more points on average${sevenNote}`;
   const mine = p.total + bank, threat = rivalBest(st, i);
-  if (mine >= WIN && mine > threat && chance > 0) return { ...base, advice: 'stay', reason: `${odds}, but staying banks ${bank} and takes you to ${mine}, past ${WIN}.` };
+  if (mine >= WIN && mine > threat) return { ...base, advice: 'stay', reason: `${odds}, but staying banks ${bank} and takes you to ${mine}, past ${WIN}, in the lead.` };
+  if (p.hand.life) return { ...base, advice: 'hit', reason: `${odds}.` };
   if (threat >= WIN && mine <= threat) return { ...base, advice: 'hit', reason: `${odds}, but a rival is about to pass ${WIN}, so staying cannot win.` };
   // A safe hit also keeps the chance to hit again, so the gain weighs LOOKAHEAD times (measured:
   // a coach follower then wins a fair share against the three bots, 20% -> 25% of 4-player games).
