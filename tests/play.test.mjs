@@ -273,3 +273,60 @@ test('the target picker marks the coach pick and shows each seat\'s points', asy
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// A saved game from round 1, as the engine makes it, for the tamper tests below.
+function savedGame() {
+  let s = B.newGame({ players: [{ name: 'You', bot: false }, { name: 'Mossy', bot: true, style: 'careful' }, { name: 'Juniper', bot: true, style: 'steady' }, { name: 'Rocket', bot: true, style: 'bold' }], seed: 11 });
+  s = B.act(s, { type: 'nextRound' }).state;
+  const last = { round: 1, scores: s.players.map((p, i) => ({ player: i, ...B.roundScore(s, i) })), totals: s.players.map(() => 0), log: ['Round 1.'] };
+  return { S: s, last, prefs: { speed: 'fast' }, seen: Object.fromEntries(['num', 'mod', 'x2', 'halt', 'triple', 'life', 'target', 'bust', 'lifeUsed', 'stay', 'blip7', 'reshuffle', 'round', 'must', 'risk'].map(k => [k, 1])) };
+}
+const XSS = '<img src=x onerror=pwned()>';
+async function openTampered(saved) {
+  const o = await open({ saved });
+  await o.page.addInitScript(() => { window.pwned = () => { window.__pwned = true; }; });
+  await o.page.reload(); // the init script above runs from here on; the save stays as written
+  return o;
+}
+
+test('script in a saved name, bot style or recap log never runs, and the names come back from the game', async () => {
+  const saved = savedGame();
+  saved.S.players[0].name = XSS; saved.S.players[1].name = XSS; saved.last.log = [XSS, 'ok'];
+  const { ctx, page, errors } = await openTampered(saved);
+  await page.click('#contBtn');
+  await idle(page);
+  assert.equal(await text(page, '.seat[data-p="1"] .who'), 'Mossy', 'the bot name is rebuilt from its style');
+  assert.equal(await page.locator('#app img').count(), 0);
+  await page.keyboard.press('r');
+  assert.equal(await page.locator('#sumLog img').count(), 0, 'the recap shows the log as text');
+  assert.match(await text(page, '#sumLog'), /onerror/);
+  assert.equal(await page.evaluate(() => window.__pwned || false), false);
+  assert.deepEqual(errors.filter(e => !/net::|Failed to load/.test(e)), []);
+  await ctx.close();
+});
+
+test('a save with an unknown bot style or a made-up card id is dropped: the title offers a fresh game', async () => {
+  for (const tamper of [s => { s.S.players[2].style = XSS; }, s => { s.S.players[0].hand.mods.push(`p${XSS}`); }, s => { s.S.deck[0] = 'zz'; }]) {
+    const saved = savedGame(); tamper(saved);
+    const { ctx, page, errors } = await openTampered(saved);
+    assert.ok(await page.locator('#title').isVisible());
+    assert.ok(await page.locator('#contBtn').isHidden(), 'nothing to continue');
+    await page.click('#playBtn');
+    await myMove(page);
+    assert.equal(await page.evaluate(() => window.__pwned || false), false);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+test('a corrupt save (missing seat, missing hand) boots to the title and New game works', async () => {
+  for (const tamper of [s => { s.S.players[1] = null; }, s => { delete s.S.players[2].hand; }, s => { s.S.pending = { type: 'turn', player: 9 }; }, s => { s.last = { scores: 'x' }; s.seen = 'x'; }]) {
+    const saved = savedGame(); tamper(saved);
+    const { ctx, page, errors } = await openTampered(saved);
+    assert.ok(await page.locator('#title').isVisible());
+    await page.click(await page.locator('#contBtn').isVisible() ? '#contBtn' : '#playBtn');
+    await myMove(page);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});

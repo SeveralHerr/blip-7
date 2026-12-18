@@ -257,6 +257,7 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
   #bots .bubble{left:auto;right:6px;top:4px;transform:translate(0,-100%) scale(.6)}
   #bots .bubble.on{transform:translate(0,-60%) scale(1)}
   #bots .bubble::after{left:auto;right:18px}
+  #bots .pick .cp{left:auto;right:8px;top:auto;bottom:7px;translate:0 0}
 }
 /* Phone held sideways (siblings): the score boxes and buttons move into columns beside the table. */
 @media (min-aspect-ratio:5/3) and (max-height:540px){
@@ -462,7 +463,9 @@ function flipFx(e){if(!e||instant)return;e.classList.remove('flip');void e.offse
 const nPl=()=>S?S.players.length:0;
 const me=0; // the human always sits at seat 0
 const pl=(st,i)=>st.players[i];
-const nameOf=i=>i===me?'You':S.players[i].name;
+// Escapes text for innerHTML. Names come from constants after load(), this is defence in depth.
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const nameOf=i=>i===me?'You':esc(S.players[i].name);
 const verb=(i,v,s)=>i===me?v:(s||v+'s');
 // The discard pile on screen holds the discard and this round's spent cards (the engine's table).
 const deckCount=st=>st.deck.length;
@@ -477,13 +480,63 @@ const pendingOf=st=>(st&&st.pending)||{type:'none'};
 
 /* ---------- saving (siblings) ---------- */
 function save(){try{localStorage.setItem(KEY,JSON.stringify({S,prefs,seen,last}))}catch(e){}}
+// The save is untrusted: GitHub Pages shares one origin across games, so another page could write it.
+// Everything is checked against the engine's own tables, and names are rebuilt from constants.
+const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+const isInt=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+const isNum=v=>typeof v==='number'&&Number.isFinite(v);
+const isCard=id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(B.CARDS,id);
+const STAT=['in','stayed','halted','busted','blip7'],PEND=['turn','target','nextRound','gameOver','none'],TASK=['turns','deal','advance','triple','choose'];
+function cleanState(st){
+  if(!isObj(st)||!Array.isArray(st.players)||st.players.length<3||st.players.length>4)return null;
+  const n=st.players.length,ids=[],seenIds=new Set();
+  const cards=a=>Array.isArray(a)&&a.every(id=>isCard(id)&&(ids.push(id),true));
+  if(!cards(st.deck)||!cards(st.discard)||!cards(st.table||[])||!Array.isArray(st.stack||[]))return null;
+  const players=[];
+  for(let i=0;i<n;i++){
+    const p=st.players[i];if(!isObj(p)||!isObj(p.hand)||!STAT.includes(p.status)||!isNum(p.total))return null;
+    const h=p.hand;if(!cards(h.nums)||!cards(h.mods)||!(h.life==null||isCard(h.life)))return null;if(h.life)ids.push(h.life);
+    if(h.nums.some(id=>B.CARDS[id].kind!=='num')||h.mods.some(id=>B.CARDS[id].kind!=='mod')||(h.life&&!/^life/.test(h.life)))return null;
+    let name='You',style=null;
+    if(i!==me){if(!p.bot||!Object.prototype.hasOwnProperty.call(B.BOTS,p.style))return null;style=p.style;name=B.BOTS[style].name}
+    else if(p.bot)return null;
+    players.push({...p,name,bot:i!==me,style,hand:{nums:h.nums.slice(),mods:h.mods.slice(),life:h.life||null},roundPoints:isNum(p.roundPoints)?p.roundPoints:0});
+  }
+  for(const t of st.stack||[]){
+    if(!isObj(t)||!TASK.includes(t.t))return null;
+    if(t.player!=null&&!isInt(t.player,0,n-1))return null;
+    if(t.card!=null&&!isCard(t.card))return null;
+    if(t.queued!=null&&!(Array.isArray(t.queued)&&t.queued.every(isCard)))return null;
+  }
+  for(const id of ids){if(seenIds.has(id))return null;seenIds.add(id)}
+  const P=st.pending;
+  if(!isObj(P)||!PEND.includes(P.type)||(P.player!=null&&!isInt(P.player,0,n-1))||(P.card!=null&&!isCard(P.card))||(P.winner!=null&&!isInt(P.winner,0,n-1))||
+     (P.options!=null&&!(Array.isArray(P.options)&&P.options.every(o=>isInt(o,0,n-1)))))return null;
+  if(!isInt(st.round,0,1e6)||!isInt(st.dealer,0,n-1)||(st.winner!=null&&!isInt(st.winner,0,n-1)))return null;
+  return {...st,players};
+}
+function cleanLast(l,n){
+  if(!isObj(l)||!Array.isArray(l.scores)||!Array.isArray(l.totals)||!Array.isArray(l.log)||l.totals.length!==n||!l.totals.every(isNum)||!l.log.every(t=>typeof t==='string'))return null;
+  const scores=[];
+  for(const x of l.scores){if(!isObj(x)||!isInt(x.player,0,n-1))return null;
+    scores.push({player:x.player,numbers:+x.numbers||0,doubled:!!x.doubled,mods:+x.mods||0,bonus:+x.bonus||0,total:+x.total||0,busted:!!x.busted})}
+  return {round:isInt(l.round,0,1e6)?l.round:0,scores,totals:l.totals.slice(),log:l.log.slice(-200)};
+}
+function cleanPrefs(o){
+  const q={mv:80,sv:80,bots:3,speed:'normal',coach:true};if(!isObj(o))return q;
+  for(const k of['mv','sv'])if(isNum(o[k])&&o[k]>=0&&o[k]<=100)q[k]=o[k];
+  if(o.bots===2||o.bots===3)q.bots=o.bots;
+  if(o.speed==='normal'||o.speed==='fast')q.speed=o.speed;
+  if(typeof o.coach==='boolean')q.coach=o.coach;
+  return q;
+}
 function load(){
-  try{const d=JSON.parse(localStorage.getItem(KEY));
-    if(d&&d.S&&Array.isArray(d.S.players)&&d.S.players.length>=3&&d.S.pending&&Array.isArray(d.S.deck))S=d.S;
-    if(d&&d.prefs)prefs=Object.assign(prefs,d.prefs);
-    if(d&&d.seen)seen=d.seen;
-    if(d&&d.last)last=d.last;
-  }catch(e){}
+  let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!isObj(d))return;
+  prefs=cleanPrefs(d.prefs);
+  if(isObj(d.seen))seen=Object.fromEntries(Object.keys(d.seen).filter(k=>Object.prototype.hasOwnProperty.call(TIPS,k)).map(k=>[k,1]));
+  try{S=cleanState(d.S)}catch(e){S=null}
+  last=S?cleanLast(d.last,S.players.length):null;
 }
 
 /* ---------- seats ---------- */
@@ -494,11 +547,11 @@ function buildSeats(){
     const el=i===me?$('meSeat'):document.createElement('div');
     if(i!==me){el.className='seat bot';$('bots').appendChild(el)}
     const p=S.players[i],bot=BOTS.find(x=>x.style===p.style);
-    el.dataset.p=i;el.title=bot&&i!==me?`${p.name}: ${bot.blurb}`:'';
-    el.innerHTML=`<div class="info"><div class="nm"><i class="dealer" hidden title="Dealer">D</i><span class="who">${i===me?'You':p.name}</span>${i===me?'':`<small>${p.style||''}</small>`}</div>
+    el.dataset.p=i;el.title=bot&&i!==me?`${bot.name}: ${bot.blurb}`:'';
+    el.innerHTML=`<div class="info"><div class="nm"><i class="dealer" hidden title="Dealer">D</i><span class="who">${i===me?'You':esc(p.name)}</span>${i===me?'':`<small>${esc(p.style||'')}</small>`}</div>
       <div class="tot"><b>0</b><span class="rp"></span></div><div class="pips">${'<i></i>'.repeat(7)}</div></div>
       <div class="hand"></div><em class="badge"></em><em class="tri" hidden></em><div class="frost"></div><div class="flash"></div>
-      <div class="bubble"></div><button class="pick" data-p="${i}" aria-label="Give the card to ${i===me?'yourself':p.name}"><b>${i+1} · ${i===me?'You':p.name}<span class="pp"></span></b><em class="cp">Coach pick</em></button>`;
+      <div class="bubble"></div><button class="pick" data-p="${i}" aria-label="Give the card to ${i===me?'yourself':esc(p.name)}"><b>${i+1} · ${i===me?'You':esc(p.name)}<span class="pp"></span></b><em class="cp">Coach pick</em></button>`;
     el.cards=new Map();seatEls[i]=el;
     // the middle strip grows and shrinks with the coach line: keep each fan fitted to its hand
     new ResizeObserver(()=>{if(V&&seatEls[i]===el)layHand(i,pl(V,i))}).observe(el.querySelector('.hand'));
@@ -627,11 +680,12 @@ const TIPS={
   risk:['n9a','Bust odds','The red tag on each of your numbers counts the cards left in the deck that would bust you. The bigger the tags, the riskier a hit.'],
 };
 let tipQ=[],tipOn=false,tipT=0;
-function tip(k){if(instant||seen[k]||!TIPS[k])return;seen[k]=1;save();tipQ.push(k);if(!tipOn)nextTip()}
+// card: the card that triggered the tip, shown in place of the tip's sample card
+function tip(k,card){if(instant||seen[k]||!TIPS[k])return;seen[k]=1;save();tipQ.push([k,card]);if(!tipOn)nextTip()}
 function nextTip(){
-  const k=tipQ.shift(),el=$('tip');clearTimeout(tipT);
-  if(!k){tipOn=false;el.classList.remove('on');return}
-  tipOn=true;const[id,t,d,cl]=TIPS[k];
+  const q=tipQ.shift(),el=$('tip');clearTimeout(tipT);
+  if(!q){tipOn=false;el.classList.remove('on');return}
+  tipOn=true;const[k,card]=q,[sample,t,d,cl]=TIPS[k],id=isCard(card)?card:sample;
   el.innerHTML=`<div class="ic"></div><div><b>${t}</b> ${d}${cl?`<em>${cl}</em>`:''}</div>`;
   el.firstChild.appendChild(cardEl(id));const m=$('mid');el.style.setProperty('--ty',(m.offsetTop+m.offsetHeight/2)+'px');el.classList.add('on');sfx.tip();
   tipT=setTimeout(nextTip,prefs.speed==='fast'?3800:5600);
@@ -736,7 +790,7 @@ const EV={
     flyIn(seatCard(e.player,e.card),$('deck'));sfx.card(dup);
     addLog(`${nameOf(e.player)} ${verb(e.player,'draw')} ${cardName(e.card)}${e.deal?' (deal)':''}.`);
     say(`${nameOf(e.player)} ${verb(e.player,'draw')} ${b(cardName(e.card),k==='num'?NUMC[numOf(e.card)]:'var(--gold)')}.`);
-    tip(k==='num'?'num':e.card==='x2'?'x2':'mod');
+    tip(k==='num'?'num':e.card==='x2'?'x2':'mod',e.card);
     await wait(dup?260:e.deal?340:440);
   },
   async actionDrawn(e){
@@ -745,7 +799,7 @@ const EV={
     render();flyIn(seatCard(e.player,e.card),$('deck'));sfx.card();sfx.action();
     addLog(`${nameOf(e.player)} ${verb(e.player,'draw')} ${NAMES[k]}${e.queued?' (it waits for the Triple to finish)':''}.`);
     say(`${nameOf(e.player)} ${verb(e.player,'draw')} ${b(NAMES[k],ACTC[k])}${e.queued?': it waits until the Triple is done.':'.'}`);
-    tip(k);await wait(620);
+    tip(k,e.card);await wait(620);
   },
   async give(e){
     const k=kindOf(e.card),src=seatCard(e.from,e.card);
@@ -789,7 +843,7 @@ const EV={
     const c=centre(el);burst(c.x,c.y,26,'heart');sfx.life();popAt(el,'Saved!','#ff5c8a');
     addLog(`${nameOf(e.player)} ${verb(e.player,'use')} an Extra Life on a second ${cardName(e.dup)}.`);
     say(`A second ${b(cardName(e.dup),'var(--red)')}, but ${nameOf(e.player)} ${verb(e.player,'are','is')} ${b('saved','#ff5c8a')} by an Extra Life.`);
-    tip('lifeUsed');await wait(780);
+    tip('lifeUsed',e.card);await wait(780);
   },
   async lifeDiscarded(e){
     for(const k in held)unhold(k,e.card);
@@ -806,7 +860,7 @@ const EV={
     sfx.bust();popAt(el,'Bust!','#e8423f');
     addLog(`${nameOf(e.player)} ${verb(e.player,'bust')} on a second ${cardName(e.card)}.`);
     say(`${nameOf(e.player)} ${verb(e.player,'bust')} on a second ${b(cardName(e.card),'var(--red)')}!`);
-    tip('bust');await wait(1000);
+    tip('bust',e.card);await wait(1000);
   },
   async stay(e){
     pl(V,e.player).status='stayed';render();sfx.stay();
@@ -909,7 +963,7 @@ function pickStart(P){
   const why=k==='halt'?'Halt a rival to freeze their points, or yourself to bank safely.':k==='triple'?'Triple is risky: give it to a rival holding many numbers.':'Extra Life protects its holder from one bust.';
   say(`Who gets your ${b(NAMES[k],ACTC[k])}? ${why} <span class="kb">Tap a seat or press its number.</span>`);
   const c=$('coach');if(prefs.coach&&sug){c.innerHTML=sug;c.hidden=false}else c.hidden=true;
-  tip('target');fitHands();
+  tip('target',P.card);fitHands();
 }
 function choose(i){
   const P=pendingOf(S);if(busy||P.type!=='target'||P.player!==me||!(P.options||[]).includes(i))return;
@@ -942,7 +996,7 @@ function showSummary(recap){
   const best=last.scores.slice().sort((a,b)=>b.total-a.total)[0];
   $('sumSub').textContent=best&&best.total?`${nameOf(best.player)} scored the most: ${best.total}`:'Everyone busted!';
   sumRows($('sumTab'),last.scores,last.totals);
-  $('sumLog').hidden=!recap;$('sumLog').innerHTML=(last.log||[]).map(t=>`<div>${t}</div>`).join('');
+  $('sumLog').hidden=!recap;$('sumLog').replaceChildren(...(last.log||[]).map(t=>{const d=document.createElement('div');d.textContent=String(t);return d}));
   $('sumBtn').textContent=recap?'Close':over?'See the winner':'Next round';
   $('sumBtn').dataset.mode=recap?'close':over?'over':'next';
   $('sumOv').hidden=false;$('sumBtn').focus();if(!recap)tip('round');
@@ -1106,7 +1160,7 @@ function initAudio(){
   setMusic();
 }
 // Volume sliders: 80 is the old full level, 100 a little louder. Squared, so each step sounds even.
-const lvl=v=>(v/80)**2;
+const lvl=v=>{v=+v;return Number.isFinite(v)?(Math.max(0,Math.min(100,v))/80)**2:1};
 function setMusic(){if(!A.ctx)return;A.mus.gain.setTargetAtTime(.5*lvl(prefs.mv),A.ctx.currentTime,.08)}
 function setFx(){if(!A.ctx)return;A.fx.gain.value=.6*lvl(prefs.sv)}
 document.addEventListener('visibilitychange',()=>{if(!A.ctx)return;document.hidden?A.ctx.suspend():A.ctx.resume()});
@@ -1319,7 +1373,7 @@ window.__blip={
 
 /* ---------- boot ---------- */
 load();
-if(S){settle();buildSeats();render()}
+try{if(S){settle();buildSeats();render()}}catch(e){console.warn('Saved game could not be restored',e);S=null;V=null;last=null;$('bots').innerHTML='';$('meSeat').innerHTML='';seatEls.length=0;save()}
 showTitle();
 }
 </script>

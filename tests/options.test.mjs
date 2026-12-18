@@ -178,3 +178,16 @@ test('Options opens How to play', async () => {
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('a tampered volume in the save is ignored: sounds still play and nothing throws', async () => {
+  const { ctx, page, errors } = await open({ saved: { prefs: { mv: 'x', sv: 1e9, speed: '<b>', coach: 'yes', bots: 7 } } });
+  // the click on New game started the audio and played sounds at the default levels
+  const p = await page.evaluate(() => window.__blip.prefs);
+  assert.deepEqual([p.mv, p.sv, p.speed, p.coach], [80, 80, 'normal', true]);
+  assert.ok(Number.isFinite(await gain(page, 1)) && Number.isFinite(await gain(page, 2)), 'music and effect levels are numbers');
+  await myTurn(page);
+  await page.click('#hitBtn');
+  await page.waitForTimeout(400);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
