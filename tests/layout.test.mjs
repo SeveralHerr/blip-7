@@ -55,7 +55,8 @@ async function check(page, w, h, label) {
   const seats = await page.$$eval('.seat', es => es.map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height }; }));
   for (const s of seats) assert.ok(s.x >= 0 && s.y >= 0 && s.r <= w + 0.5 && s.b <= h + 0.5, `${label}: a seat is off screen`);
   for (let i = 0; i < seats.length; i++) for (let j = i + 1; j < seats.length; j++) assert.ok(apart(seats[i], seats[j]), `${label}: seats ${i} and ${j} overlap`);
-  // every card sits inside its own hand area and is big enough to read
+  // every card sits inside its own hand area and is big enough to read. getBoundingClientRect is the
+  // turned card's bounding box, so tilted seats and your fanned hand are gated on what they really cover.
   const bad = await page.$$eval('.seat', es => es.flatMap(e => {
     const h = e.querySelector('.hand').getBoundingClientRect();
     return [...e.querySelectorAll('.hand .card')].map(c => { const r = c.getBoundingClientRect(); return { p: e.dataset.p, out: r.x < h.x - 1 || r.right > h.right + 1 || r.y < h.y - 1 || r.bottom > h.bottom + 1, w: r.width }; })
@@ -154,5 +155,67 @@ test('the table follows the screen when it turns', async () => {
   await page.waitForTimeout(500);
   await check(page, 390, 844, 'turned back');
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+// The bots sit in an arc like a real table (owner's sketch, 2026-12-18): an arch over the top, the left
+// hand rising toward the middle (counter-clockwise), the right mirrored, outer hands lower; no panels.
+const turns = page => page.$$eval('#bots .seat', es => es.map(e => {
+  const cs = [...e.querySelectorAll('.hand .card')];
+  const ys = cs.map(c => { const r = c.getBoundingClientRect(); return r.y + r.height / 2; });
+  return { r: cs.map(c => parseFloat(c.style.rotate) || 0), y: ys.reduce((a, b) => a + b, 0) / (ys.length || 1), bg: getComputedStyle(e).backgroundColor, shadow: getComputedStyle(e).boxShadow };
+}));
+test('bots sit in an arc: outer hands tilt toward the middle and sit lower; seats have no panels', async () => {
+  for (const [w, h] of [[1280, 800], [1920, 1080], [844, 390]]) {
+    const { ctx, page, errors } = await open(w, h, { bots: 3, full: true });
+    const [l, m, r] = await turns(page);
+    assert.ok(l.r.length && m.r.length && r.r.length, `${w}x${h}: every bot holds cards`);
+    assert.ok(l.r.every(a => a <= -10 && a >= -25), `${w}x${h}: left hand turns counter-clockwise (${l.r})`);
+    assert.ok(r.r.every(a => a >= 10 && a <= 25), `${w}x${h}: right hand turns clockwise (${r.r})`);
+    assert.ok(m.r.every(a => a === 0), `${w}x${h}: the middle hand is straight`);
+    assert.equal(l.r[0], -r.r[0], `${w}x${h}: the outer seats mirror each other`);
+    assert.ok(l.y > m.y && r.y > m.y, `${w}x${h}: outer hands sit lower than the middle one`);
+    for (const s of [l, m, r]) assert.ok(s.bg === 'rgba(0, 0, 0, 0)' && s.shadow === 'none', `${w}x${h}: a seat has no panel`);
+    assert.ok(await page.$$eval('#meSeat', es => es.every(e => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(e).boxShadow === 'none')), 'your seat has no panel');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  // two bots: both are outer seats, tilted symmetrically
+  const { ctx, page } = await open(1280, 800, { bots: 2, full: true });
+  const two = await turns(page);
+  assert.equal(two.length, 2);
+  assert.ok(two[0].r[0] < 0 && two[1].r[0] > 0 && two[0].r[0] === -two[1].r[0], `2 bots: mirrored tilt (${two[0].r[0]}, ${two[1].r[0]})`);
+  await ctx.close();
+  // phones upright stack the bots as rows: no tilt
+  const p = await open(390, 844, { bots: 3, full: true });
+  assert.ok((await turns(p.page)).every(s => s.r.every(a => a === 0)), 'portrait bot hands are straight');
+  await p.ctx.close();
+});
+
+test('a card dealt to a tilted seat flies from the deck and lands in place without a pop', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  await page.goto(URL);
+  await page.evaluate(() => document.fonts.ready);
+  const run = await page.evaluate(() => new Promise(res => {
+    const rows = [], t0 = performance.now();
+    window.__blip.newGame({ seed: 7, bots: 3, dealer: 0 });
+    const d = document.getElementById('deck').getBoundingClientRect(), deck = [d.x + d.width / 2, d.y + d.height / 2];
+    const tick = () => {
+      const c = document.querySelector('.seat[data-p="1"] .hand .card');
+      if (c) { const r = c.getBoundingClientRect(); rows.push([r.x + r.width / 2, r.y + r.height / 2]); }
+      if (performance.now() - t0 < 2200) requestAnimationFrame(tick); else res({ deck, rows, rot: c && parseFloat(c.style.rotate) });
+    };
+    requestAnimationFrame(tick);
+  }));
+  assert.ok(run.rot < 0, 'the left seat is tilted');
+  assert.ok(run.rows.length > 10, 'the deal was sampled');
+  const [x0, y0] = run.rows[0], [x1, y1] = run.rows.at(-1), [xp, yp] = run.rows.at(-2);
+  assert.ok(Math.hypot(x0 - run.deck[0], y0 - run.deck[1]) < 4, `the card starts on the deck (${x0},${y0} vs ${run.deck})`);
+  assert.ok(Math.hypot(x1 - xp, y1 - yp) < 0.5, 'the card has come to rest');
+  // once the card is near its place it only eases in (with its small lift-and-settle): no jump into the tilted place
+  const near = run.rows.findIndex(([x, y]) => Math.hypot(x - x1, y - y1) < 20);
+  assert.ok(near > 1, 'the card was seen in flight');
+  for (let k = near + 1; k < run.rows.length; k++) assert.ok(Math.hypot(run.rows[k][0] - run.rows[k - 1][0], run.rows[k][1] - run.rows[k - 1][1]) < 20, `no pop on landing (frame ${k})`);
   await ctx.close();
 });
