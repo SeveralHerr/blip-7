@@ -2,10 +2,14 @@
 // the service worker and icons.
 import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { overlay, readPack } from './local-sounds.mjs';
 
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
 let html = await readFile('index.html', 'utf8');
 if (!html.startsWith('<!DOCTYPE html>')) throw new Error('index.html must start with <!DOCTYPE html>');
+// Licensed sounds, when this PC has them (see local-sounds.mjs). SOUNDS=kenney builds the public CC0 set anyway.
+const pack = process.env.SOUNDS === 'kenney' ? null : readPack();
+if (pack) html = overlay(html, pack);
 const TAG = '<script src="engine.js"></script>';
 if (!html.includes(TAG)) throw new Error('index.html must load engine.js');
 const engine = await readFile('engine.js', 'utf8');
@@ -37,4 +41,4 @@ await writeFile('dist/index.html', html);
 await writeFile('dist/sw.js', sw);
 await cp('manifest.webmanifest', 'dist/manifest.webmanifest');
 await cp('icons', 'dist/icons', { recursive: true });
-console.log(`Built dist/ (v${pkg.version}, cache ${pkg.version}-${hash})`);
+console.log(`Built dist/ (v${pkg.version}, cache ${pkg.version}-${hash}, ${pack ? 'Sonniss + Kenney' : 'Kenney CC0'} sounds)`);

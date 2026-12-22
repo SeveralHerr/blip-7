@@ -57,6 +57,9 @@ Target: as calm as Bolitaire/Bahjong. One place for each piece of information; t
   moments, steel drum for big ones, all in the music's key (E minor / G major). A card slides, then taps
   when it lands; each new number climbs one step of a scale; a second copy taps in silence for a beat.
   Bots' cards are quieter than yours. Sounds are levelled alike (sharp clicks a little lower), so `SVOL` is the whole mix.
+- Sonniss sounds (owner, 2026-12-21): wanted in the game. The files stay in `local-audio/` (git-ignored) and
+  `npm run build` mixes them into `dist/` on a PC that has them; the repo and CI keep the Kenney set.
+  Win, Blip 7, stay, turn, tip, the bust thud and the card slide stay Kenney. Not published yet: the owner listens first.
 
 ## Rules (the engine must implement exactly this)
 

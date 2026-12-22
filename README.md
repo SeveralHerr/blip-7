@@ -62,6 +62,7 @@ npm test                         # everything, including play, layout and app te
 npm run build                    # writes dist/
 npm run icons                    # regenerates the app icons in icons/
 npm run screens                  # retakes docs/desktop.jpg (the Screenshots workflow does this too)
+npm run listen                   # builds the game and opens it (add `-- kenney` for the CC0 sounds)
 npm run sounds                   # re-embeds the sound effects from the local Kenney library (needs ffmpeg)
 ```
 
@@ -71,4 +72,4 @@ To make a release, bump `version` in `package.json` and push to `main` (or push 
 
 ## Credits
 
-Blip 7 plays like [Flip 7](https://theop.games/) by The Op; the name, card names and look are its own. The card faces are drawn in code for this game. All sound effects are by Kenney ([kenney.nl](https://kenney.nl)), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/): card and chip sounds from [Casino Audio](https://kenney.nl/assets/casino-audio), and the game sounds from Kenney's Interface Sounds, Impact Sounds, Music Jingles and New Platformer Pack ([all packs](https://kenney.nl/assets)). They're trimmed, tuned to the music's key, saved as mono MP3 and embedded in `index.html` by `scripts/sounds.mjs`. The music is synthesized in the browser.
+Blip 7 plays like [Flip 7](https://theop.games/) by The Op; the name, card names and look are its own. The card faces are drawn in code for this game. All sound effects in this repo are by Kenney ([kenney.nl](https://kenney.nl)), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/): card and chip sounds from [Casino Audio](https://kenney.nl/assets/casino-audio), and the game sounds from Kenney's Interface Sounds, Impact Sounds, Music Jingles and New Platformer Pack ([all packs](https://kenney.nl/assets)). They're trimmed, tuned to the music's key, saved as mono MP3 and embedded in `index.html` by `scripts/sounds.mjs`. A build may swap in sounds from the [Sonniss GDC bundles](https://sonniss.com/gameaudiogdc) ([list](SOUND_CREDITS.md)); their licence lets a game use them but not hand them out, so the files aren't in this repo. The music is synthesized in the browser.

@@ -1,3 +1,5 @@
 node_modules/
 dist/
 *.zip
+# Licensed sounds (Sonniss): may ship in the built game, never in this public repo
+/local-audio/

@@ -11,6 +11,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = process.env.KENNEY ?? 'D:/sound-mcp/sounds/kenney';
 const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
@@ -59,8 +60,9 @@ function cut(x, max) {
   for (let i = 0; i < out; i++) y[y.length - 1 - i] *= i / out;
   return y;
 }
-function encode([dir, file, { semis = 0, max } = {}]) {
-  const x = cut(pcm(join(ROOT, dir, file)), max && max * 2 ** (semis / 12));
+/** One source file as a finished MP3. `at` and `max` (seconds) pick a stretch of a longer recording. */
+export function encode(path, { semis = 0, max, at = 0 } = {}) {
+  const rate = 2 ** (semis / 12), x = cut(pcm(path).slice(ms(at * 1000), at ? ms((at + max * rate) * 1000) : undefined), max && max * rate);
   const gain = Math.min(db(LEVEL) / loudest(x), db(PEAK + SQUEEZE) / peakOf(x));
   const y = x.map(v => v * gain);
   // played at a higher sample rate = higher pitch..
@@ -70,10 +72,12 @@ function encode([dir, file, { semis = 0, max } = {}]) {
   { input: Buffer.from(y.buffer), maxBuffer: 1 << 24 });
 }
 
-const lines = Object.entries(SOURCES).map(([k, s]) => `  ${k}:'${encode(s).toString('base64')}',`);
-const html = readFileSync('index.html', 'utf8');
-const re = /const SND=\{\r?\n[\s\S]*?\r?\n\};/;
-if (!re.test(html)) throw new Error('index.html has no SND block');
-const eol = html.includes('\r\n') ? '\r\n' : '\n'; // keep the checkout's line endings
-writeFileSync('index.html', html.replace(re, () => `const SND={${eol}${lines.join(eol)}${eol}};`));
-for (const l of lines) console.log(l.slice(0, 12).trim(), Math.round(l.length * 0.75 / 1024 * 10) / 10, 'KB');
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const lines = Object.entries(SOURCES).map(([k, s]) => `  ${k}:'${encode(join(ROOT, s[0], s[1]), s[2]).toString('base64')}',`);
+  const html = readFileSync('index.html', 'utf8');
+  const re = /const SND=\{\r?\n[\s\S]*?\r?\n\};/;
+  if (!re.test(html)) throw new Error('index.html has no SND block');
+  const eol = html.includes('\r\n') ? '\r\n' : '\n'; // keep the checkout's line endings
+  writeFileSync('index.html', html.replace(re, () => `const SND={${eol}${lines.join(eol)}${eol}};`));
+  for (const l of lines) console.log(l.slice(0, 12).trim(), Math.round(l.length * 0.75 / 1024 * 10) / 10, 'KB');
+}
