@@ -53,6 +53,10 @@ Target: as calm as Bolitaire/Bahjong. One place for each piece of information; t
   sounds, keyboard. Juice stays on the cards (fly, flip, bust shake, Blip 7 confetti), not on chrome.
 - Sounds (owner, same day): synthesized SFX replaced by CC0 sounds from the sound MCP; music kept.
   CC0 only: the repo is public and sounds are embedded, and purchased audio is never committed.
+- Sounds, round 2 (owner, 2026-12-21; music kept): real cards and clay chips, plucked strings for small
+  moments, steel drum for big ones, all in the music's key (E minor / G major). A card slides, then taps
+  when it lands; each new number climbs one step of a scale; a second copy taps in silence for a beat.
+  Bots' cards are quieter than yours. Sounds are levelled alike (sharp clicks a little lower), so `SVOL` is the whole mix.
 
 ## Rules (the engine must implement exactly this)
 
