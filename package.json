@@ -12,7 +12,8 @@
     "screens": "node scripts/screens.mjs",
     "sounds": "node scripts/sounds.mjs",
     "sounds:local": "node scripts/local-sounds.mjs",
-    "listen": "node scripts/listen.mjs"
+    "listen": "node scripts/listen.mjs",
+    "publish:pages": "node scripts/publish.mjs"
   },
   "devDependencies": {
     "playwright": "1.66.0"

@@ -63,6 +63,7 @@ npm run build                    # writes dist/
 npm run icons                    # regenerates the app icons in icons/
 npm run screens                  # retakes docs/desktop.jpg (the Screenshots workflow does this too)
 npm run listen                   # builds the game and opens it (add `-- kenney` for the CC0 sounds)
+npm run publish:pages            # puts the built game online (needs the local sounds, see scripts/publish.mjs)
 npm run sounds                   # re-embeds the sound effects from the local Kenney library (needs ffmpeg)
 ```
 

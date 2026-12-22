@@ -59,7 +59,9 @@ Target: as calm as Bolitaire/Bahjong. One place for each piece of information; t
   Bots' cards are quieter than yours. Sounds are levelled alike (sharp clicks a little lower), so `SVOL` is the whole mix.
 - Sonniss sounds (owner, 2026-12-21): wanted in the game. The files stay in `local-audio/` (git-ignored) and
   `npm run build` mixes them into `dist/` on a PC that has them; the repo and CI keep the Kenney set.
-  Win, Blip 7, stay, turn, tip, the bust thud and the card slide stay Kenney. Not published yet: the owner listens first.
+  Win, Blip 7, stay, turn, tip, the bust thud and the card slide stay Kenney. Online since 2026-12-22 (owner: "Ship it"):
+  `npm run publish:pages` puts the finished game on the `gh-pages` branch from that PC. There is no Pages workflow,
+  because CI would put the Kenney set online; downloads made by the release workflow have the Kenney set.
 
 ## Rules (the engine must implement exactly this)
 
